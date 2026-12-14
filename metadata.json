@@ -1,0 +1,6 @@
+{
+  "name": "BriefReady",
+  "description": "Paste a client request or scan a screenshot. BriefReady marks what is confirmed, unclear or missing, then drafts an editable brief, checklist and client questions with Google-authenticated cloud storage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

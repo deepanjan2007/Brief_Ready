@@ -1,0 +1,314 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Minimal non-PII user account record acting as the parent document for a user's saved briefs.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown in workspace header.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user document was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "SavedBrief": {
+      "title": "SavedBrief",
+      "description": "A reviewed client brief saved privately in the user's cloud library.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who owns this brief.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Project brief title.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "score": {
+          "type": "number",
+          "description": "Completeness score percentage from 0 to 100."
+        },
+        "status": {
+          "type": "string",
+          "description": "Approval workflow status.",
+          "enum": ["Draft", "Sent", "Approved"]
+        },
+        "request": {
+          "type": "string",
+          "description": "Original raw client request text.",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "brief": {
+          "type": "string",
+          "description": "Editable markdown project brief.",
+          "minLength": 1,
+          "maxLength": 30000
+        },
+        "questions": {
+          "type": "string",
+          "description": "Generated follow-up questions for the client.",
+          "minLength": 1,
+          "maxLength": 15000
+        },
+        "lang": {
+          "type": "string",
+          "description": "Draft language code.",
+          "enum": ["en", "hi", "bn", "es", "fr"]
+        },
+        "shareId": {
+          "type": "string",
+          "description": "Optional active share document ID or empty string.",
+          "maxLength": 64,
+          "pattern": "^$|^[a-zA-Z0-9_\\-]+$"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the brief was saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the brief was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "score",
+        "status",
+        "request",
+        "brief",
+        "questions",
+        "lang",
+        "shareId",
+        "time",
+        "updatedAt"
+      ]
+    },
+    "SharedBrief": {
+      "title": "SharedBrief",
+      "description": "Read-only client review snapshot accessible via an unguessable share link.",
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "UID of the user who created this share link.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "briefId": {
+          "type": "string",
+          "description": "ID of the source brief in the owner's library.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Project title.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "score": {
+          "type": "number",
+          "description": "Completeness score percentage from 0 to 100."
+        },
+        "brief": {
+          "type": "string",
+          "description": "Shared project brief text.",
+          "minLength": 1,
+          "maxLength": 30000
+        },
+        "questions": {
+          "type": "string",
+          "description": "Shared client follow-up questions.",
+          "minLength": 1,
+          "maxLength": 15000
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the share link was created."
+        }
+      },
+      "required": ["owner", "briefId", "title", "score", "brief", "questions", "time"]
+    },
+    "CommunityReview": {
+      "title": "CommunityReview",
+      "description": "Public community review posted by a Google-authenticated user (one per user, no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Author UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Public author display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "description": "Reviewer role.",
+          "enum": ["Student", "Client", "Freelancer", "Developer", "Judge", "Agency lead", "Other"]
+        },
+        "stars": {
+          "type": "number",
+          "description": "Integer star rating from 1 to 5."
+        },
+        "text": {
+          "type": "string",
+          "description": "Public review text.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true so list queries explicitly enforce public visibility."
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the review was posted or updated."
+        }
+      },
+      "required": ["uid", "name", "role", "stars", "text", "isPublic", "time"]
+    },
+    "ProjectWorkspaceDoc": {
+      "title": "ProjectWorkspaceDoc",
+      "description": "Full structured BriefReady project workspace containing edited brief sections, original AI sections, deliverables, client questions, scope risk checks, version history, and assistant chat history.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "briefId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "originalInput": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["en", "hi", "bn", "es", "fr"]
+        },
+        "aiEnriched": {
+          "type": "boolean"
+        },
+        "originalAiSections": {
+          "type": "array"
+        },
+        "sections": {
+          "type": "array"
+        },
+        "deliverables": {
+          "type": "array"
+        },
+        "questions": {
+          "type": "array"
+        },
+        "scopeChecks": {
+          "type": "array"
+        },
+        "versions": {
+          "type": "array"
+        },
+        "chatHistory": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "briefId",
+        "projectTitle",
+        "originalInput",
+        "lang",
+        "aiEnriched",
+        "originalAiSections",
+        "sections",
+        "deliverables",
+        "questions",
+        "scopeChecks",
+        "versions",
+        "chatHistory",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account root document for authenticated Google users."
+    },
+    "/users/{userId}/briefs/{briefId}": {
+      "schema": { "$ref": "#/entities/SavedBrief" },
+      "description": "Private saved briefs owned exclusively by userId."
+    },
+    "/users/{userId}/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/ProjectWorkspaceDoc" },
+      "description": "Private full project workspace state linked to a saved brief."
+    },
+    "/shares/{shareId}": {
+      "schema": { "$ref": "#/entities/SharedBrief" },
+      "description": "Read-only client share snapshots readable by exact shareId, managed only by their owner."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/CommunityReview" },
+      "description": "Public community reviews keyed by authenticated user UID."
+    }
+  }
+}

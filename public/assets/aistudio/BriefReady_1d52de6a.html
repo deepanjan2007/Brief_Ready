@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BriefReady — Turn a vague client request into a brief you can trust</title>
+<meta name="description" content="Paste a client request. BriefReady marks what is confirmed, unclear or missing, then drafts an editable brief, checklist and client questions.">
+<link rel="icon" id="fav">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root,.paper{--bg:#f6f8fd;--card:#fff;--line:rgba(20,30,70,.12);--text:#14172b;--mute:#566079;--accent:#2563eb;--glow:rgba(37,99,235,.13);--ok:#15803d;--okbg:#ecfdf3;--warn:#a16207;--warnbg:#fff7e6;--bad:#be123c;--badbg:#fff1f2;--hl-ok:#bbf7d0;--hl-warn:#fde68a;--hl-bad:#fecdd3}
+:root.dark{--bg:#0b0d17;--card:#141828;--line:rgba(255,255,255,.14);--text:#f1f3fb;--mute:#a7adc4;--accent:#8fb2ff;--glow:rgba(80,120,255,.3);--ok:#4ade80;--okbg:rgba(74,222,128,.1);--warn:#fbbf24;--warnbg:rgba(251,191,36,.1);--bad:#fb7185;--badbg:rgba(251,113,133,.1);--hl-ok:rgba(74,222,128,.3);--hl-warn:rgba(251,191,36,.3);--hl-bad:rgba(251,113,133,.3)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3,.big{font-family:'Bricolage Grotesque','Arial Narrow',sans-serif;font-stretch:80%;font-weight:700;letter-spacing:-.035em;line-height:1}
+h1{font-size:clamp(3rem,11.5vw,6.6rem)}
+h2{font-size:clamp(2.5rem,8vw,4.5rem);margin:8px 0 16px}
+h3{font-size:1.3rem;line-height:1.2;margin-bottom:6px}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.85rem}
+.mute{color:var(--mute)}.small{font-size:.88rem}
+.wrap{max-width:1100px;margin:auto;padding:0 20px}
+.sec{padding:100px 0 60px;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+.sec>.wrap{width:100%}
+.eyebrow{color:var(--accent);font-weight:600}
+.lead{color:var(--mute);font-size:1.1rem;max-width:640px}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button,.btn{font:600 .95rem Inter,system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--text);padding:11px 18px;border-radius:99px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:transform .15s}
+button:active,.btn:active{transform:scale(.96)}
+.primary{background:var(--text);color:var(--bg);border-color:transparent}
+.blue{background:#2563eb;color:#fff;border-color:#2563eb}
+.warnb{background:var(--warnbg);color:var(--warn);border-color:var(--warn)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px}
+.tint{--t:#2563eb;--tb:rgba(37,99,235,.07);background:var(--tb);border:1px solid color-mix(in srgb,var(--t) 32%,transparent);position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s}
+.tint::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--t)}
+.tint:hover{transform:translateY(-3px);box-shadow:0 14px 32px color-mix(in srgb,var(--t) 24%,transparent)}
+.tint-g{--t:var(--ok);--tb:var(--okbg)}.tint-y{--t:var(--warn);--tb:var(--warnbg)}.tint-p{--t:var(--bad);--tb:var(--badbg)}
+.badge{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--t);color:#fff;font:700 1.15rem 'Bricolage Grotesque',sans-serif;margin-bottom:12px}
+.pillc{display:inline-block;padding:4px 14px;border-radius:99px;font-weight:600;font-size:.88rem;margin:3px 6px 3px 0;border:1px solid}
+.pillc.g{background:var(--okbg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.pillc.y{background:var(--warnbg);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.pillc.p{background:var(--badbg);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.legend{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.stats>div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-top:5px solid var(--c);border-radius:20px;padding:18px 14px}
+.stats>div:nth-child(1){--c:#fde68a}.stats>div:nth-child(2){--c:#fda4af}.stats>div:nth-child(3){--c:#86efac}.stats>div:nth-child(4){--c:#7dd3fc}
+.grad{background:linear-gradient(100deg,#fff,#7dd3fc,#fff);background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:200%}}
+#bar{position:fixed;top:0;left:0;height:3px;width:100%;background:#2563eb;transform-origin:left;transform:scaleX(0);z-index:30}
+nav{position:fixed;top:0;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--line);z-index:20}
+nav .row{flex-wrap:nowrap;flex:none}
+#navGo{display:inline-block}
+@media(max-width:400px){nav .more{display:none}}
+@media(max-width:480px){nav{padding:10px 14px}nav .brand{font-size:1.15rem;gap:8px}nav .lg{width:34px;height:34px}nav button{padding:8px 11px;font-size:.85rem}}
+.brand{display:flex;gap:10px;align-items:center;font:700 1.35rem 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;color:var(--text);text-decoration:none}
+.lg{width:40px;height:40px;flex:none;display:block}
+#orb{position:fixed;width:700px;height:700px;left:calc(50% - 350px);top:30%;background:radial-gradient(circle,var(--glow),transparent 65%);z-index:-1;pointer-events:none}
+/* hero */
+.herowrap{position:relative;background:linear-gradient(160deg,#1e3a8a,#1d4ed8 45%,#2563eb 75%,#38bdf8);color:#fff;border-radius:0 0 40px 40px;--text:#fff;--mute:rgba(255,255,255,.84);--line:rgba(255,255,255,.3);--card:rgba(255,255,255,.12);--accent:#fff;--bg:#1e3a8a;overflow:hidden}
+.herowrap::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:linear-gradient(#000,transparent 85%);mask-image:linear-gradient(#000,transparent 85%);pointer-events:none}
+.herowrap>*{position:relative}
+.hero{min-height:100vh;padding:110px 0 50px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.hero>div{max-width:880px}
+.hero .row,.langs{justify-content:center}
+.pill{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 16px;font-size:.9rem}
+.demo-wrap{max-width:700px;margin:0 auto;padding:10px 0 20px}
+.hero p.lead{margin:24px auto 28px;color:var(--mute);font-size:1.2rem}
+.kick{color:var(--mute);margin-bottom:26px}
+.langs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:30px;color:var(--mute)}
+.langs button{background:transparent;border:0;color:#fff;padding:7px 12px;border-radius:10px;font-weight:500}
+.langs button[aria-pressed=true]{background:#2563eb}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;padding:34px 0 60px;margin-top:30px;text-align:center;border-top:1px solid var(--line)}
+@media(min-width:800px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stats .big{font-size:2.7rem;display:block}
+.stats b{display:block;margin:4px 0 2px}.stats span.mute{font-size:.9rem}
+/* demo card */
+.paper{color:var(--text)}
+.demo .dh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.demo .quote,.hl{font-size:1.2rem;line-height:1.9;margin:10px 0 14px}
+mark{border-radius:6px;padding:1px 6px;color:inherit;cursor:pointer}
+mark.confirmed{background:var(--hl-ok)}mark.unclear{background:var(--hl-warn)}mark.missing{background:var(--hl-bad)}
+.fd{display:flex;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;scroll-margin-top:100px}
+.fd.confirmed{background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+.fd.unclear{background:var(--warnbg);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.fd.missing{background:var(--badbg);border-color:color-mix(in srgb,var(--bad) 35%,transparent)}
+.fd.on{outline:3px solid var(--accent)}
+.fd .ic{font-weight:700;width:22px;flex:none}
+.fd.confirmed .ic,.ok{color:var(--ok)}.fd.unclear .ic,.warn{color:var(--warn)}.fd.missing .ic,.bad{color:var(--bad)}
+.fd small{display:block;color:var(--mute)}
+.pri{font-size:.75rem;color:var(--mute);margin-left:6px}
+.dfoot{display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding-top:12px;border-top:1px solid var(--line);font-weight:600}
+.dfoot a{margin-left:auto;color:#2563eb;text-decoration:none}
+/* segmented */
+.seg{display:inline-flex;gap:4px;padding:5px;border:1px solid var(--line);border-radius:99px;background:var(--bg);overflow-x:auto;max-width:100%}
+.seg button{border:0;background:transparent;border-radius:99px;padding:8px 14px;white-space:nowrap;color:var(--mute)}
+.seg button[aria-selected=true]{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+/* workflow + engine */
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:26px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:26px}
+.step .mono{color:var(--t)}
+.split{display:grid;gap:16px;margin-top:20px}
+@media(min-width:850px){.split[data-view=split]{grid-template-columns:1fr 1fr}}
+.split[data-view=raw] #afterCard,.split[data-view=after] #beforeCard{display:none}
+.card .tag{display:flex;justify-content:space-between;gap:10px;color:var(--mute);font-size:.9rem;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.chan{display:flex;flex-direction:column;gap:10px}
+.chan svg{width:100%;height:170px;border-radius:14px;background:linear-gradient(135deg,#dbeafe,#eff6ff)}
+.chan .meta{color:var(--accent);font-weight:600;font-size:.9rem}
+.chan .foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:.88rem;margin-top:auto}
+.chan .foot a{color:#2563eb;font-weight:600;text-decoration:none;cursor:pointer}
+.cpc{cursor:pointer;text-align:left;display:block;width:100%}
+.cpc .n{display:flex;justify-content:space-between;color:var(--t);font-weight:600}
+.cpc em{display:block;color:var(--mute);font-size:.88rem;margin-top:8px}
+.try{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.try input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--bg);color:var(--text);font:inherit;margin-bottom:8px}
+.chip{display:inline-block;font-weight:600;font-size:.8rem;padding:3px 10px;border-radius:99px}
+.chip.confirmed{background:var(--okbg);color:var(--ok)}.chip.unclear{background:var(--warnbg);color:var(--warn)}.chip.missing{background:var(--badbg);color:var(--bad)}
+/* studio */
+.studio textarea,#brief,#cfg{width:100%;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg);color:var(--text);font:inherit;resize:vertical;min-height:170px}
+.srow{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.sel select,select{font:inherit;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.chips button{padding:6px 12px;font-size:.85rem;font-weight:500}
+.drop{display:block;border:2px dashed var(--line);border-radius:16px;padding:28px;text-align:center;cursor:pointer;color:var(--mute)}
+#prev{max-width:100%;max-height:220px;border-radius:12px;margin-top:12px}
+.foot2{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+#empty{text-align:center;margin-top:18px}
+#empty .row{justify-content:center;margin-top:14px}
+.top{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:16px}
+#ring{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;flex:none}
+#ring span{width:82px;height:82px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:1.9rem}
+.acts{margin:14px 0}.acts button{padding:8px 12px;font-size:.88rem}
+#results{margin-top:18px}
+.pane{margin-top:16px}
+label.check{display:flex;gap:12px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1px solid var(--line);border-left-width:5px}
+label.check.confirmed{background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+label.check.unclear{background:var(--warnbg);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+label.check.missing{background:var(--badbg);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+label.check input{width:20px;height:20px;accent-color:#2563eb;flex:none;margin-top:3px}
+label.check input:checked+span{text-decoration:line-through;color:var(--mute)}
+progress{width:100%;accent-color:#2563eb;margin-bottom:8px}
+.qbox{white-space:pre-wrap;background:var(--bg);border-radius:14px;padding:14px;margin-bottom:12px}
+/* library + reviews */
+.privacy{border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);background:var(--okbg);border-radius:14px;padding:14px;margin:16px 0;color:var(--mute);font-size:.92rem}
+.lib{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.lib small{display:block;color:var(--mute)}
+.st{font-size:.8rem;padding:6px 12px}
+.st[data-s=Sent]{background:var(--warnbg);color:var(--warn)}.st[data-s=Approved]{background:var(--okbg);color:var(--ok)}
+.rev{display:grid;gap:22px}
+@media(min-width:800px){.rev{grid-template-columns:1fr 1fr}}
+.avg{font-size:3.4rem}
+.dist{display:grid;grid-template-columns:30px 1fr 24px;gap:8px;align-items:center;font-size:.85rem;margin:3px 0}
+.dist i{height:8px;border-radius:9px;background:var(--line);position:relative;overflow:hidden}
+.dist i::after{content:"";position:absolute;inset:0;width:var(--w);background:#f59e0b}
+.stars{color:#f59e0b;letter-spacing:2px}
+#stars button{border:0;background:none;padding:2px 5px;font-size:2.2rem;line-height:1.2;color:var(--mute);opacity:.45}
+#stars button.on{color:#f59e0b;opacity:1}
+.rv{margin-bottom:12px}
+.rv .by{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.rv .role{color:var(--accent);font-size:.85rem}
+#rtext{width:100%;min-height:90px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--text);font:inherit;margin:8px 0}
+footer{padding:34px 20px 110px;border-top:1px solid var(--line);margin-top:30px}
+footer .wrap{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+dialog{border:1px solid var(--line);border-radius:22px;padding:22px;max-width:460px;width:calc(100% - 32px);background:var(--card);color:var(--text);margin:auto}
+dialog::backdrop{background:rgba(10,15,40,.55)}
+dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0 10px;background:var(--bg);color:var(--text);font:inherit}
+dialog textarea{min-height:110px;font-size:.85rem}
+dialog small{display:block;color:var(--mute)}
+#shareView{position:fixed;inset:0;background:var(--bg);z-index:50;overflow:auto;padding:80px 20px 40px}
+#shareView pre{white-space:pre-wrap;font:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0 18px}
+#down{position:fixed;right:14px;bottom:24px;width:56px;height:56px;border-radius:50%;padding:3px;border:0;z-index:25;box-shadow:0 8px 30px var(--glow);justify-content:center}
+#down span{width:100%;height:100%;border-radius:50%;background:var(--card);color:var(--text);display:grid;place-items:center;font-size:1.4rem;transition:transform .35s}
+#down.up span{transform:rotate(180deg)}
+#dots{position:fixed;right:6px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:20}
+#dots a{width:8px;height:8px;border-radius:9px;background:rgba(120,130,160,.45);transition:.3s}
+#dots a.on{background:#2563eb;height:24px}
+#toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,140px);background:var(--text);color:var(--bg);padding:10px 20px;border-radius:16px;opacity:0;transition:.3s;z-index:60;max-width:90vw;text-align:center}
+#toast.show{transform:translate(-50%,0);opacity:1}
+.js .reveal{opacity:0;transform:translateY(50px) scale(.97);transition:.8s cubic-bezier(.2,.8,.2,1)}
+.js .reveal.in{opacity:1;transform:none}
+.sec h2,.sec .eyebrow,.sec .lead{text-align:center;margin-left:auto;margin-right:auto}
+.sec>.wrap>.row,.sec>.wrap>.seg{justify-content:center}
+#cmpTabs,#howDemo{display:flex;width:max-content;max-width:100%;margin-left:auto;margin-right:auto}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+#print{display:none}
+/* ===== iOS-style switches + Halcyon aurora theme ===== */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,211,238,.7)}100%{box-shadow:0 0 0 12px rgba(34,211,238,0)}}
+/* iOS toggle used on checklist + hero findings */
+label.check{align-items:center;gap:14px;border-left-width:1px;border-radius:18px;backdrop-filter:blur(6px)}
+label.check>span{flex:1}
+label.check input{-webkit-appearance:none;appearance:none;order:2;width:51px;height:31px;margin:0;border-radius:99px;background:rgba(120,120,128,.32);position:relative;flex:none;cursor:pointer;transition:background .3s;accent-color:initial;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}
+label.check input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.25),0 1px 1px rgba(0,0,0,.16);transition:transform .32s cubic-bezier(.3,1.5,.5,1),width .2s}
+label.check input:active::after{width:33px}
+label.check input:checked{background:#34c759}
+label.check input:checked::after{transform:translateX(20px)}
+label.check input:checked:active::after{transform:translateX(14px)}
+label.check input:checked+span{text-decoration:none;color:var(--mute)}
+label.check input:checked+span:first-line{text-decoration:line-through}
+.ios{position:relative;flex:none;width:51px;height:31px;align-self:center;cursor:pointer}
+.ios input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.ios i{position:absolute;inset:0;border-radius:99px;background:rgba(120,120,128,.4);transition:background .3s}
+.ios i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.3),0 1px 1px rgba(0,0,0,.16);transition:transform .32s cubic-bezier(.3,1.5,.5,1),width .2s}
+.ios input:active+i::after{width:33px}
+.ios input:checked+i{background:#34c759}
+.ios input:checked+i::after{transform:translateX(20px)}
+.ios input:checked:active+i::after{transform:translateX(14px)}
+.ios input:focus-visible+i{outline:3px solid #22d3ee;outline-offset:2px}
+/* iOS app-icon style status badges */
+.fd>div{flex:1;min-width:0}
+.fd .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;font-size:.95rem;box-shadow:0 4px 10px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.4)}
+.fd.confirmed .ic{background:linear-gradient(145deg,#5ee27d,#28b94d);color:#fff}
+.fd.unclear .ic{background:linear-gradient(145deg,#ffd24d,#ff9f0a);color:#fff}
+.fd.missing .ic{background:linear-gradient(145deg,#ff7a85,#ff375f);color:#fff}
+.fd{border-radius:18px;align-items:center;transition:opacity .3s,transform .2s}
+.fd.done{opacity:.55}.fd.done b{text-decoration:line-through}
+/* hero theme */
+.herowrap{background:radial-gradient(55% 45% at 12% 8%,rgba(124,58,237,.6),transparent 70%),radial-gradient(50% 40% at 92% 18%,rgba(6,182,212,.5),transparent 70%),radial-gradient(60% 50% at 50% 105%,rgba(37,99,235,.7),transparent 70%),#070a1f;border-radius:0 0 44px 44px;--bg:#070a1f}
+.herowrap::after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:conic-gradient(from 0deg,#22d3ee,#8b5cf6,#ec4899,#22d3ee);filter:blur(100px);opacity:.38;top:-140px;right:-140px;animation:spin 20s linear infinite;pointer-events:none}
+.herowrap .grad{background:linear-gradient(100deg,#67e8f9,#a78bfa,#f472b6,#67e8f9);background-size:250%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.herowrap h1{text-shadow:0 8px 40px rgba(99,102,241,.45)}
+.herowrap .pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(14px);position:relative;padding-left:34px}
+.herowrap .pill::before{content:"";position:absolute;left:14px;top:50%;margin-top:-5px;width:10px;height:10px;border-radius:50%;background:#22d3ee;animation:pulse 1.6s infinite}
+.herowrap .primary{background:linear-gradient(135deg,#22d3ee,#6366f1 55%,#a855f7);color:#fff;border:0;box-shadow:0 12px 34px rgba(99,102,241,.55);padding:13px 22px}
+.herowrap #heroDemo{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);color:#fff;backdrop-filter:blur(14px);padding:13px 22px}
+.herowrap .primary:hover,.herowrap #heroDemo:hover,.blue:hover{filter:brightness(1.12);transform:translateY(-2px)}
+.blue{background:linear-gradient(135deg,#2563eb,#7c3aed);border-color:transparent}
+.langs button{border:1px solid transparent;transition:.2s}
+.langs button:hover{background:rgba(255,255,255,.12)}
+.langs button[aria-pressed=true]{background:linear-gradient(135deg,#22d3ee,#6366f1);box-shadow:0 6px 18px rgba(99,102,241,.5)}
+.herowrap .paper.demo{--card:rgba(255,255,255,.09);--bg:rgba(255,255,255,.07);--text:#f5f7ff;--mute:rgba(235,240,255,.72);--line:rgba(255,255,255,.2);--ok:#5df08a;--okbg:rgba(52,199,89,.16);--warn:#ffc04d;--warnbg:rgba(255,159,10,.16);--bad:#ff8a93;--badbg:rgba(255,69,58,.16);--hl-ok:rgba(52,199,89,.5);--hl-warn:rgba(255,159,10,.55);--hl-bad:rgba(255,69,58,.5);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);border-radius:30px;box-shadow:0 30px 80px rgba(2,6,40,.55),inset 0 1px 0 rgba(255,255,255,.25);animation:floaty 7s ease-in-out infinite}
+.herowrap .seg button[aria-selected=true]{background:linear-gradient(135deg,#22d3ee,#6366f1);color:#fff}
+.herowrap .dfoot a{color:#9bd9ff}
+.stats>div{background:rgba(255,255,255,.07);backdrop-filter:blur(14px);border-radius:22px;transition:transform .25s}
+.stats>div:hover{transform:translateY(-4px)}
+.stats .big{background:linear-gradient(135deg,#fff,#a5f3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav{background:color-mix(in srgb,var(--bg) 60%,transparent)}
+#theme{border-radius:99px}
+@media(prefers-reduced-motion:reduce){.herowrap::after,.herowrap .paper.demo{animation:none!important}}
+@media print{body{background:#fff}body>*:not(#print){display:none!important}#print{display:block!important;white-space:pre-wrap;color:#000;padding:24px;font:14px/1.5 Inter,sans-serif}}
+</style>
+</head>
+<body>
+<div id="bar"></div><div id="orb"></div>
+<nav>
+  <a class="brand" href="#home"><svg class="lg" aria-hidden="true"></svg>BriefReady</a>
+  <div class="row"><button id="theme" aria-label="Switch light or dark theme">Dark</button><button class="blue" id="navGo">Review<span class="more"> a request</span></button></div>
+</nav>
+<div id="dots"></div>
+
+<main>
+<div class="herowrap">
+<div class="wrap">
+<section class="hero" id="home" data-sec>
+  <div>
+    <p class="kick pill reveal">Client brief review · Instant quote extraction · Zero guesswork</p>
+    <h1 class="reveal">Turn a vague client request into a brief <span class="grad">everyone agrees on.</span></h1>
+    <p class="lead reveal">Paste what the client sent—or upload a screenshot with OCR. BriefReady marks every point as confirmed, unclear or missing, quotes their exact words, and drafts the brief and follow-up questions.</p>
+    <div class="row reveal"><button class="primary" id="heroSample">Try it with a sample ↘</button><button id="heroDemo">▶ Watch auto demo</button></div>
+    <p class="kick" style="margin-top:18px">No sign-up needed for basic review · Multi-language &amp; OCR ready</p>
+    <div class="langs" id="langs"><span>🌐 Language:</span></div>
+  </div>
+
+</section>
+<div class="demo-wrap">
+  <div class="paper card demo reveal" id="hd">
+    <div class="dh"><span class="mono" id="hdFile"></span><span class="mono bad" id="hdScore"></span></div>
+    <div class="seg" id="hdTabs"><button data-k="bakery" aria-selected="true">Bakery email</button><button data-k="student" aria-selected="false">Student app</button></div>
+    <p class="mute small" style="margin-top:12px">Click any highlighted client phrase to inspect the finding</p>
+    <p class="quote" id="hdText"></p>
+    <div id="hdFind"></div>
+    <div class="dfoot"><span class="ok" id="hdC"></span><span class="warn" id="hdU"></span><span class="bad" id="hdM"></span><a href="#studio" id="hdOpen">Open in studio →</a></div>
+  </div>
+</div>
+<div class="stats">
+  <div><span class="big">10</span><b>Requirement checkpoints</b><span class="mute">Scope, deadline, budget &amp; sign-off rules</span></div>
+  <div><span class="big">5</span><b>Vague-word detectors</b><span class="mute">Flags “modern”, “ASAP”, “simple” &amp; more</span></div>
+  <div><span class="big">9</span><b>Languages &amp; Vision OCR</b><span class="mute">Paste messages or scan screenshots globally</span></div>
+  <div><span class="big">4</span><b>Exports &amp; free cloud storage</b><span class="mute">.pdf, .md, .txt, .json + revocable client links</span></div>
+</div>
+</div>
+</div>
+
+<section class="sec" id="how" data-sec><div class="wrap">
+  <p class="eyebrow reveal">01. Three-step workflow</p>
+  <h2 class="reveal">From scattered client thread to signed-off scope</h2>
+  <button class="primary reveal" id="howDemo">▶ Watch auto demo</button>
+  <div class="grid3">
+    <div class="card tint tint-b step reveal"><div class="badge">1</div><span class="mono">Step 01</span><h3 style="margin-top:6px">Paste or scan the raw message</h3><p class="mute">Drop in an email, WhatsApp thread, or screenshot via Vision OCR exactly as the client sent it.</p></div>
+    <div class="card tint tint-y step reveal"><div class="badge">2</div><span class="mono">Step 02</span><h3 style="margin-top:6px">Audit against their exact words</h3><p class="mute">Every confirmed, unclear, and missing requirement links straight back to a verbatim client quote.</p></div>
+    <div class="card tint tint-g step reveal"><div class="badge">3</div><span class="mono">Step 03</span><h3 style="margin-top:6px">Resolve gaps and share the brief</h3><p class="mute">Fill missing details live, translate into 5 languages, export, or send a read-only sign-off link.</p></div>
+  </div>
+</div></section>
+
+<section class="sec" id="compare" data-sec><div class="wrap">
+  <p class="eyebrow reveal">02. Side-by-side transformation</p>
+  <h2 class="reveal">Turn an unstructured chat message into a verifiable brief</h2>
+  <p class="lead reveal">Hover or click any highlighted phrase to trace how BriefReady isolates confirmed scope from hidden deadline and budget risks.</p>
+  <div class="seg" id="cmpTabs" style="margin-top:18px"><button data-v="split" aria-selected="true">Split view</button><button data-v="raw" aria-selected="false">Raw message</button><button data-v="after" aria-selected="false">Verified brief</button></div>
+  <div class="split" id="split" data-view="split">
+    <div class="card tint tint-p" id="beforeCard">
+      <div class="tag"><span>Before · Raw client message</span><b class="bad">High scope risk</b></div>
+      <p class="quote hl">“Hey! Can you build a <mark class="unclear" data-g="u">sleek</mark> website for our bakery <mark class="unclear" data-g="u">ASAP</mark>? Keep it <mark class="unclear" data-g="u">simple</mark> with <mark class="confirmed" data-g="c">online ordering</mark>. We’ll <mark class="unclear" data-g="u">send the photos later</mark>.”</p>
+      <div class="tag" style="border:0;margin:0"><span id="cmpHides"></span><span class="mono" id="cmpWords"></span></div>
+    </div>
+    <div class="card tint tint-g" id="afterCard">
+      <div class="tag"><span>After · BriefReady output</span><b class="ok">Structured &amp; traceable</b></div>
+      <div class="fd confirmed" id="af-c"><span class="ic">✓</span><div><b>Confirmed scope:</b> Website with online ordering feature</div></div>
+      <div class="fd unclear" id="af-u"><span class="ic">?</span><div><b>Clarify before quoting:</b> Exact date for “ASAP”, style references for “sleek”, and photo handover date</div></div>
+      <div class="fd missing" id="af-m"><span class="ic">!</span><div><b>Missing blockers:</b> Page count, budget range, hosting &amp; revision limit</div></div>
+      <div class="tag" style="border:0;margin:0"><span>Drafted deterministically with verbatim quotes</span><a href="#studio" id="runEx" style="color:#2563eb;font-weight:600;text-decoration:none">Run this example ↗</a></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="channels" data-sec><div class="wrap">
+  <p class="eyebrow reveal">03. Built for real client channels</p>
+  <h2 class="reveal">Capture screenshots, translate drafts, and lock client sign-off</h2>
+  <div class="grid2">
+    <div class="card tint tint-b chan reveal">
+      <svg viewBox="0 0 300 170" role="img" aria-label="Phone chat being scanned"><rect x="105" y="14" width="90" height="142" rx="14" fill="#fff" stroke="#93c5fd" stroke-width="3"/><rect x="118" y="34" width="52" height="16" rx="8" fill="#dbeafe"/><rect x="130" y="58" width="52" height="16" rx="8" fill="#bfdbfe"/><rect x="118" y="82" width="40" height="16" rx="8" fill="#dbeafe"/><path d="M92 40v-14h14M208 40v-14h-14M92 130v14h14M208 130v14h-14" fill="none" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/><rect x="96" y="92" width="108" height="3" fill="#2563eb" opacity=".6"/></svg>
+      <span class="meta">Vision OCR · 5 UI &amp; draft languages</span>
+      <h3>Scan WhatsApp screenshots or handwritten notes directly</h3>
+      <p class="mute">Upload any chat screenshot, photo of meeting notes, or document snippet. BriefReady extracts the client’s exact wording with OCR, audits every requirement, and translates the final draft into English, Hindi, Bengali, Spanish, or French.</p>
+      <div class="foot"><span>PNG, JPG, WebP up to 6 MB</span><a id="goOcr">Try OCR upload ↗</a></div>
+    </div>
+    <div class="card tint tint-g chan reveal">
+      <svg viewBox="0 0 300 170" role="img" aria-label="Document with approval status"><rect x="85" y="14" width="130" height="142" rx="12" fill="#fff" stroke="#93c5fd" stroke-width="3"/><rect x="102" y="34" width="96" height="8" rx="4" fill="#bfdbfe"/><rect x="102" y="52" width="70" height="8" rx="4" fill="#dbeafe"/><rect x="102" y="72" width="30" height="14" rx="7" fill="#fde68a"/><rect x="138" y="72" width="30" height="14" rx="7" fill="#bfdbfe"/><rect x="174" y="72" width="24" height="14" rx="7" fill="#bbf7d0"/><circle cx="190" cy="124" r="18" fill="#16a34a"/><path d="M181 124l7 7 12-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="meta">Cloud Firestore · Read-only client links</span>
+      <h3>Track Draft → Sent → Approved sign-off in one place</h3>
+      <p class="mute">Save reviewed briefs to your Google-authenticated cloud library, share clean read-only client review pages, and lock approved specs so scope stays tamper-proof before work begins.</p>
+      <div class="foot"><span>Export .pdf, .md, .txt, or .json</span><a id="goLib">Saved library ↗</a></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="engine" data-sec><div class="wrap">
+  <p class="eyebrow reveal">04. Ten-point inspection engine</p>
+  <h2 class="reveal">Every checkpoint a dispute-free brief needs</h2>
+  <p class="lead reveal">Select any checkpoint below to inspect the exact client phrasing BriefReady verifies automatically. Type your own phrase to test it.</p>
+  <div class="legend reveal"><span class="pillc p">Pink = high priority</span><span class="pillc y">Yellow = medium</span><span class="pillc g">Green = low</span></div>
+  <div class="grid2" id="cps"></div>
+</div></section>
+
+<section class="sec" id="studio" data-sec><div class="wrap">
+  <p class="eyebrow reveal">05. Interactive brief studio</p>
+  <h2 class="reveal">Paste text or scan a screenshot right now</h2>
+  <div class="row" style="margin-bottom:16px"><button class="warnb" id="btnContra">⚠ Test contradictions</button><button id="btnDemo">▶ Watch auto demo</button></div>
+  <div class="card studio">
+    <div class="srow"><b>Client request</b></div>
+    <div class="srow">
+      <div class="seg" id="modeTabs"><button data-m="text" aria-selected="true">T&nbsp; Text input</button><button data-m="ocr" aria-selected="false">▣&nbsp; Image OCR</button></div>
+      <label class="sel">🌐 <select id="lang" aria-label="Draft language"></select></label>
+    </div>
+    <div id="paneText">
+      <label for="input" hidden>Client request</label>
+      <textarea id="input" placeholder="Paste an email, WhatsApp message or rough project notes here…"></textarea>
+      <p class="mute small" style="margin-top:6px">Tip: Press Ctrl + Enter to review instantly</p>
+    </div>
+    <div id="paneOcr" hidden>
+      <label class="drop" for="file"><b>Tap to choose a screenshot or photo</b><br><span class="small">PNG, JPG or WebP, up to 6 MB. Text is read in your browser and filled in for you.</span></label>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <img id="prev" alt="Selected screenshot preview" hidden>
+      <p class="mute small" id="ocrMsg" role="status" style="margin-top:8px"></p>
+    </div>
+    <div class="chips" id="samples"><span class="mute small">Samples:</span></div>
+    <div class="foot2"><span class="mono mute" id="wc">0 words</span><div class="row"><button id="btnNew">↻ Start new project</button><button class="blue" id="btnRun">Review request</button></div></div>
+  </div>
+
+  <div class="card tint tint-b" id="empty">
+    <h3>Ready to inspect your first client request</h3>
+    <p class="mute">Paste any client email or WhatsApp message above, upload a screenshot via OCR, or launch one of our two judge-ready examples below.</p>
+    <div class="row"><button class="primary" data-s="vague">Load vague bakery request</button><button class="warnb" data-s="contra">Load contradictory brief example</button></div>
+  </div>
+
+  <div class="card" id="results" hidden>
+    <div class="top"><div id="ring"><span class="big" id="score"></span></div><div><h3 id="verdict"></h3><p id="counts"></p></div></div>
+    <div class="row acts"><button id="aSave">☁ Save to library</button><button id="aCopy">Copy brief</button><button data-x="md">.md</button><button data-x="txt">.txt</button><button data-x="json">.json</button><button id="aPdf">.pdf</button></div>
+    <div class="seg" id="rtabs"><button data-t="pFind" aria-selected="true">Findings</button><button data-t="pBrief" aria-selected="false">Brief</button><button data-t="pList" aria-selected="false">Checklist</button><button data-t="pQ" aria-selected="false">Client questions</button></div>
+    <div class="pane" id="pFind">
+      <p class="mute small">Click any highlighted phrase to jump to its finding.</p>
+      <p class="hl" id="hl"></p>
+      <div class="seg" id="flt" style="margin-bottom:12px"><button data-f="all" aria-selected="true">All</button><button data-f="confirmed" aria-selected="false">Confirmed</button><button data-f="unclear" aria-selected="false">Unclear</button><button data-f="missing" aria-selected="false">Missing</button></div>
+      <div id="finds"></div>
+    </div>
+    <div class="pane" id="pBrief" hidden><p class="mute small">Tap the text to edit before exporting.</p><textarea id="brief" aria-label="Editable brief" style="min-height:320px"></textarea></div>
+    <div class="pane" id="pList" hidden><progress id="prog" value="0"></progress><div id="list"></div></div>
+    <div class="pane" id="pQ" hidden>
+      <div class="qbox" id="qs"></div>
+      <div class="row"><button id="copyQ">Copy</button><a class="btn" id="wa" target="_blank" rel="noopener">WhatsApp</a><a class="btn" id="mail">Email</a></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="library" data-sec><div class="wrap">
+  <p class="eyebrow reveal">06. Cloud workspace &amp; shareable client links</p>
+  <h2 class="reveal">Saved briefs library</h2>
+  <div class="card reveal">
+    <div data-show="out">
+      <button class="primary gsign">Sign in with Google</button>
+      <div class="privacy"><b>Free cloud storage &amp; privacy controls:</b> Basic brief reviews work without signing in. Sign in with Google for free Cloud Firestore storage private to your account. When you generate a client link, only the project title, completeness summary, brief and questions are shared, and you can revoke access any time.</div>
+      <h3>Free cloud storage for saved briefs, status tracking &amp; shareable client links</h3>
+      <p class="mute">Sign in with Google to save reviewed briefs privately in Cloud Firestore for free, track approvals (Draft → Sent → Approved), and revoke external share links with one click.</p>
+    </div>
+    <div data-show="in" hidden>
+      <div class="srow"><span>Signed in as <b class="uname"></b></span><button class="signout">Sign out</button></div>
+      <div id="libList"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="reviews" data-sec><div class="wrap">
+  <p class="eyebrow reveal">07. Community feedback</p>
+  <h2 class="reveal">Public opinion &amp; real reviews</h2>
+  <p class="lead reveal">Share your honest verdict on BriefReady—whether you are a hackathon judge, freelancer, developer, or agency lead.</p>
+  <div class="rev" style="margin-top:24px">
+    <div class="card">
+      <div id="rsum"></div>
+      <p class="mute small" style="margin:14px 0">Reviews are verified through Google Sign-In so community ratings stay authentic. Your email is never published.</p>
+      <button class="primary gsign" data-show="out">Sign in with Google to post a review</button>
+      <form id="rform" data-show="in" hidden>
+        <p>Signed in as <b class="uname"></b></p>
+        <div id="stars" role="group" aria-label="Your rating"></div>
+        <p class="mute small" id="rating">Tap a star to rate</p>
+        <select id="role" aria-label="You are"><option>Student</option><option>Client</option><option>Freelancer</option><option>Developer</option><option>Judge</option><option>Agency lead</option><option>Other</option></select>
+        <textarea id="rtext" maxlength="500" required placeholder="Write your review…"></textarea>
+        <div class="row"><button class="blue">Post review</button><button type="button" class="signout">Sign out</button></div>
+      </form>
+    </div>
+    <div>
+      <div class="srow"><b>Recent community opinions</b><span class="mute small">Synced with Cloud Firestore</span></div>
+      <div id="rlist"></div>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><svg class="lg" aria-hidden="true"></svg><b>BriefReady</b><span class="mute">· Built by HALCYON OVERFLOW</span><p class="mute small" style="width:100%">Structured client brief verification, OCR extraction &amp; client sign-off links.</p></div></footer>
+
+<button id="down" aria-label="Scroll to next section"><span>↓</span></button>
+<div id="toast" role="status"></div>
+<div id="print"></div>
+
+<dialog id="auth">
+  <h3>Connect Google sign-in (one time)</h3>
+  <small>Paste your Firebase web config. After this, the button opens Google’s account chooser.</small>
+  <textarea id="cfg" aria-label="Firebase config" placeholder='apiKey: "...", authDomain: "...", projectId: "...", appId: "..."'></textarea>
+  <div class="row"><button class="blue" id="saveCfg" type="button">Connect Google</button><button id="closeAuth" type="button">Cancel</button></div>
+  <small style="margin-top:8px">Tip: for client links to open for other people, also paste the same config into <code>firebaseConfig</code> near the bottom of this file.</small>
+  <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+  <b>Or try demo mode</b>
+  <small>Saved on this device only. Client links are not available.</small>
+  <input id="dname" placeholder="Your name" maxlength="40" aria-label="Your name">
+  <button id="demoGo" type="button">Continue in demo mode</button>
+</dialog>
+
+<div id="shareView" hidden><div class="wrap" style="max-width:760px"><div class="brand" style="margin-bottom:20px"><svg class="lg"></svg>BriefReady</div><div id="shareBody"></div><button class="primary" id="shareClose" style="margin-top:10px">Open BriefReady</button></div></div>
+
+<script>
+'use strict';
+/* Optional: paste your Firebase web config here so client links work for everyone */
+const firebaseConfig={apiKey:"",authDomain:"",projectId:"",appId:""};
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ls={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),Math.max(2200,m.length*55))}
+function copy(t,m='Copied ✓'){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(m),()=>toast('Select and copy manually'))}
+function download(n,t,type='text/plain'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const wc=t=>t.trim()?t.trim().split(/\s+/).length:0;
+
+/* logo */
+const LOGO='<rect width="48" height="48" rx="12" fill="#0f172a"/><path d="M15 9h13l8 8v18a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3z" fill="#fff"/><path d="M28 9v8h8" fill="#cbd5e1"/><path d="M17 22h14M17 27h8" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/><circle cx="35" cy="35" r="8.5" fill="#2563eb" stroke="#0f172a" stroke-width="2"/><path d="M31.4 35l2.5 2.5 4.3-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+$$('.lg').forEach(e=>{e.setAttribute('viewBox','0 0 48 48');e.innerHTML=LOGO});
+$('#fav').href='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'+LOGO+'</svg>');
+
+/* theme */
+$('#theme').onclick=()=>{const d=document.documentElement.classList.toggle('dark');ls.set('br-theme',d?'dark':'light');$('#theme').textContent=d?'Light':'Dark'};
+if(ls.get('br-theme')==='dark'){document.documentElement.classList.add('dark');$('#theme').textContent='Light'}
+
+/* ================= ANALYSIS ENGINE ================= */
+const MONTH='(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const DATE=new RegExp(`\\b(?:\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}\\b(?:,?\\s+\\d{4})?|${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?\\b(?:,?\\s+\\d{4})?|\\d{1,2}[\\/-]\\d{1,2}[\\/-]\\d{2,4}|(?:in|within|by|after)\\s+\\d+\\s+(?:days?|weeks?|months?)|\\d+[\\s-]*(?:days?|weeks?|months?))\\b`,'gi');
+const VAGDATE=/\b(asap|urgent(?:ly)?|soon|quickly|immediately|as soon as possible|right away|next week|this week|this month|jaldi|before diwali|before (?:the )?(?:festival|holidays?))\b/gi;
+const MONEY=/(?:[$₹€£]|\b(?:rs\.?|inr|usd|eur|gbp))\s?\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s?(?:k|lakhs?|crore)\b)?|\b\d(?:[\d,]*\d)?(?:\.\d+)?\s?(?:k|lakhs?|rupees|dollars|usd|inr|bucks)\b/gi;
+const VAGUE=/\b(modern|sleek|clean|simple|minimal(?:ist)?|nice|cool|attractive|premium|professional|beautiful|stylish|elegant|fresh|catchy|user[- ]friendly|fun)\b/gi;
+const NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12};
+const sp=m=>[m.index,m.index+m[0].length];
+const M=(re,t)=>[...t.matchAll(re)];
+const uniq=(a,f)=>{const s=new Set();return a.filter(x=>{const k=f(x);return s.has(k)?false:(s.add(k),true)})};
+const mk=(state,ms,note,x={})=>({state,spans:ms.slice(0,4).map(sp),quote:ms[0]?ms[0][0]:'',note,...x});
+const C=(ms,n)=>mk('confirmed',ms,n||`Found “${ms[0][0]}”.`);
+const U=(ms,n)=>mk('unclear',ms,n);
+const X=()=>({state:'missing',spans:[],quote:'',note:'Not mentioned.'});
+function conflict(ms,label,norm){const m=new Map();ms.forEach(x=>{const k=norm(x[0]);if(!m.has(k))m.set(k,x)});if(m.size<2)return null;const v=[...m.values()];const r=mk('unclear',v,`Conflicting ${label}: “${v[0][0]}” vs “${v[1][0]}”. Ask which one is correct.`);r.conflict=[v[0][0],v[1][0]];return r}
+const money=s=>{let n=parseFloat(s.replace(/[^\d.]/g,''))||0;if(/lakh/i.test(s))n*=1e5;else if(/crore/i.test(s))n*=1e7;else if(/k$/i.test(s.trim()))n*=1e3;return n};
+const mergeSpans=(a,t)=>a.reduce((o,x)=>{const l=o[o.length-1];if(l&&x[0]-l[1]<=6&&/^\s*(and|&|,|or)?\s*$/i.test(t.slice(l[1],x[0])))l[1]=x[1];else o.push([...x]);return o},[]);
+
+const CP=[
+{id:'deliverable',pri:'High',name:'Deliverable',desc:'Confirms whether you are building a website, mobile app, store, or branding.',ex:'e-commerce store, 5-page website, mobile app',det(t){
+  const a=M(/\b(e-?commerce|online (?:store|shop)|web ?site|web app|mobile app|android app|ios app|landing page|portfolio|blog|dashboard|logo design|branding|store|shop)\b/gi,t);if(a.length)return C(a);
+  const w=M(/\b(app|software|platform|system|tool|project|something)\b/gi,t);if(w.length)return U(w,`“${w[0][0]}” is too general. Is it a website, Android app, iOS app or something else?`);return X()}},
+{id:'pages',pri:'High',name:'Pages or screens',desc:'Captures exact page counts or named screens and flags conflicting numbers.',ex:'5 pages (Home, About, Services, Gallery, Contact)',det(t){
+  const a=M(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve)[\s-]*(?:pages?|screens?)\b/gi,t);
+  const c=conflict(a,'page counts',s=>{const w=s.toLowerCase().match(/^\w+/)[0];return NUMW[w]||w});if(c)return c;
+  if(a.length)return C(a);
+  const n=uniq(M(/\b(home|about(?: us)?|contact(?: us)?|services?|gallery|pricing|faq|checkout|menu|team)\b/gi,t),m=>m[0].toLowerCase());
+  if(n.length>=3)return C(n,`Named pages: ${n.map(m=>m[0]).join(', ')}.`);
+  const w=M(/\b(pages?|screens?|multi-?page|single[- ]page)\b/gi,t);if(w.length)return U(w,`“${w[0][0]}” does not say how many or which ones.`);return X()}},
+{id:'features',pri:'Medium',name:'Key features',desc:'Extracts requested features while ignoring negated phrases like “does not need login”.',ex:'online ordering, contact form, appointment booking',det(t){
+  const raw=M(/\b(online ordering|ordering|payments?|checkout|cart|log-?in|sign-?up|user accounts?|appointment booking|bookings?|reservations?|contact form|gallery|live chat|chat|search|dashboard|notifications?|admin panel|newsletter|maps?|reviews?|subscriptions?|multi-?language|tracking|reminders?)\b/gi,t);
+  const a=raw.filter(m=>!/(?:\bno\b|not need|n[’']t need|\bwithout\b|\bnever\b|not want|n[’']t want)[^.;!?]*$/i.test(t.slice(Math.max(0,m.index-45),m.index)));
+  const u=uniq(a,m=>m[0].toLowerCase());if(u.length)return C(u,`Features named: ${u.map(m=>m[0]).join(', ')}.`);
+  const w=M(/\b(features?|functionality|everything|all the usual|bells and whistles)\b/gi,t);if(w.length)return U(w,`“${w[0][0]}” is vague. List the must-have features.`);return X()}},
+{id:'content',pri:'High',name:'Content & responsibilities',desc:'Identifies who supplies text, photos, logo, hosting details, and domain access.',ex:'Text, photos, hosting details and domain access provided by us',det(t){
+  const r=M(/\b(?:we|i|client|our team)(?:[’']ll| will| can| shall| are going to)?\s+(?:provide|send|supply|share|give|handle|write|prepare)\b[^.!?\n]{0,60}\b(?:text|copy|content|photos?|images?|pictures?|logo|domain|hosting|videos?)\b[^.!?\n]*/gi,t)
+    .concat(M(/\b(?:text|copy|content|photos?|images?|logo|domain|hosting)\b[^.!?\n]{0,50}\b(?:provided|supplied|ready|handled)\b[^.!?\n]*/gi,t));
+  if(r.length){const m=r[0];if(/\b(later|soon|tbd|sometime|eventually)\b/i.test(m[0]))return U([m],`“${m[0]}” has no handover date.`);return C([m])}
+  const w=M(/\b(photos?|images?|content|copy|text|logo|videos?)\b/gi,t);if(w.length)return U(w,`“${w[0][0]}” is mentioned but not who supplies it, or when.`);return X()}},
+{id:'deadline',pri:'High',name:'Exact deadline',desc:'Separates real calendar dates from vague urgency (“ASAP”, “soon”) and detects date conflicts.',ex:'Deadline is 20 December',det(t){
+  const d=M(DATE,t);const c=conflict(d,'dates',s=>s.toLowerCase().replace(/^(?:in|within|by|after)\s+/,'').replace(/(\d)(?:st|nd|rd|th)/,'$1').replace(/\s+of\s+/,' '));if(c)return c;
+  if(d.length)return C(d);const v=M(VAGDATE,t);if(v.length)return U(v,`“${v[0][0]}” is not a date. Ask for an exact delivery date.`);return X()}},
+{id:'budget',pri:'Medium',name:'Budget range',desc:'Captures explicit figures, warns when left “flexible”, and flags conflicting budgets.',ex:'$800, $2,400, INR 45,000',det(t){
+  const m=M(MONEY,t);const c=conflict(m,'budgets',s=>money(s));if(c)return c;if(m.length)return C(m);
+  const w=M(/\b(budget|cheap|affordable|flexible|low[- ]cost|reasonable|negotiable|not too high|sasta|economical)\b/gi,t);if(w.length)return U(w,`“${w[0][0]}” is not a number. Ask for a budget range and currency.`);return X()}},
+{id:'platform',pri:'Medium',name:'Platform & hosting',desc:'Identifies required platforms (WordPress, Shopify, React) and flags conflicting stacks.',ex:'delivered on WordPress, Shopify',det(t){
+  const cms=M(/\b(wordpress|shopify|wix|squarespace|webflow|woocommerce|magento|drupal)\b/gi,t);const c=conflict(cms,'platforms',s=>s.toLowerCase());if(c)return c;
+  const all=cms.concat(M(/\b(react native|react|next\.?js|vue|angular|flutter|php|laravel|django|node(?:\.js)?|html|android|ios|swift|kotlin)\b/gi,t));
+  if(all.length)return C(uniq(all,m=>m[0].toLowerCase()));
+  const h=M(/\b(hosting|host|domain|server|aws|vercel|netlify|cloud)\b/gi,t);if(h.length)return U(h,`“${h[0][0]}” is mentioned, but the platform or stack is not.`);return X()}},
+{id:'audience',pri:'Low',name:'Target audience',desc:'Checks whether end users are named so UX and copy decisions have a clear anchor.',ex:'for our students, for dental clinic patients',det(t){
+  const a=M(/\b(students?|customers?|clients?|patients?|users?|parents|teachers|kids|children|members|visitors|farmers|doctors|employees|shoppers|travell?ers|tourists|buyers|readers|learners|seniors|professionals)\b/gi,t);if(a.length)return C(a.slice(0,1),`Audience named: “${a[0][0]}”.`);
+  const w=M(/\b(everyone|anyone|people|public|general audience|all ages)\b/gi,t);if(w.length)return U(w,`“${w[0][0]}” is too broad. Who is the main user?`);return X()}},
+{id:'done',pri:'High',name:'Definition of done',desc:'Verifies revision limits, sign-off authority, and acceptance criteria.',ex:'Two rounds of revisions included',det(t){
+  const d=M(/\b(?:\d+|one|two|three|four|five)\s+(?:rounds?\s+of\s+)?(?:revisions?|iterations?|edits?)\b|\brevisions?\b[^.!?\n]{0,25}\b(?:included|limit|max(?:imum)?|capped)\b|\b(?:sign[- ]?off|final approval|acceptance criteria|approved by|final say)\b/gi,t);if(d.length)return C(d);
+  const w=M(/\b(until (?:i|we) (?:am|are) happy|until satisfied|unlimited|as many (?:changes|revisions)|tweaks|changes later|satisfied|minor changes|revisions?)\b/gi,t);if(w.length)return U(w,`“${w[0][0]}” has no limit or sign-off owner.`);return X()}},
+{id:'brand',pri:'Low',name:'Brand references',desc:'Finds existing logos, hex colours, fonts, or reference sites.',ex:'brand colours and logo ready',det(t){
+  const b=M(/\b(?:logo|brand(?:ing)? (?:colou?rs?|guide|book|guidelines)|colou?rs? palette|hex|fonts?|typeface|reference sites?)\b|#[0-9a-f]{6}\b|(?:https?:\/\/|www\.)\S+|\b(?:similar to|inspired by|like)\s+(?:amazon|airbnb|apple|zomato|swiggy|uber|netflix|stripe|\w+\.(?:com|in|io|co))\b/gi,t);if(b.length)return C(b);
+  const v=mergeSpans(M(VAGUE,t).map(sp),t);if(v.length){const q=v.map(s=>'“'+t.slice(s[0],s[1])+'”');return{state:'unclear',spans:v,quote:t.slice(v[0][0],v[0][1]),note:`${q.join(' & ')} ${v.length>1?'are':'is'} subjective. Ask for 2–3 reference sites.`}}
+  return X()}}
+];
+function analyze(t){
+  const res=CP.map((c,i)=>({id:c.id,pri:c.pri,i,name:c.name,...c.det(t)}));
+  const counts={confirmed:0,unclear:0,missing:0};res.forEach(r=>counts[r.state]++);
+  const score=Math.round((counts.confirmed+counts.unclear*.5)/CP.length*100);
+  let spans=[];res.forEach(r=>r.spans.forEach(s=>spans.push({s:s[0],e:s[1],state:r.state,id:r.id})));
+  spans.sort((a,b)=>a.s-b.s||b.e-a.e);let last=0;spans=spans.filter(x=>x.s>=last?(last=x.e,true):false);
+  return{res,counts,score,spans,conflicts:res.filter(r=>r.conflict)};
+}
+
+/* ================= DRAFT LANGUAGES ================= */
+const T={
+en:{brief:'Project brief',req:'Client request',score:'Completeness',conf:'Confirmed',unc:'Unclear',mis:'Missing',con:'Contradictions',intro:'Hi! Before we start, could you please confirm the following:',outro:'Thank you!',which:'Which is correct: {a} or {b}?',none:'None',
+ names:['Deliverable','Pages or screens','Key features','Content & responsibilities','Exact deadline','Budget range','Platform & hosting','Target audience','Definition of done','Brand references'],
+ qs:['What exactly should we build: a website, mobile app, online store or branding?','How many pages or screens do you need, and which ones?','Which features must be in the first version?','Who will provide the text, photos, logo, hosting and domain, and by when?','What is the exact delivery date?','What is your budget range and currency?','Which platform and hosting do you want (WordPress, Shopify, React, Android, iOS…)?','Who are the main users of this project?','How many rounds of revisions are included, and who gives the final sign-off?','Can you share your logo, brand colours and two or three reference sites you like?']},
+hi:{brief:'प्रोजेक्ट ब्रीफ',req:'क्लाइंट का अनुरोध',score:'पूर्णता',conf:'पुष्ट',unc:'अस्पष्ट',mis:'अनुपस्थित',con:'विरोधाभास',intro:'नमस्ते! शुरू करने से पहले कृपया इन बातों की पुष्टि करें:',outro:'धन्यवाद!',which:'कौन-सा सही है: {a} या {b}?',none:'कोई नहीं',
+ names:['डिलीवरेबल','पेज या स्क्रीन','मुख्य फीचर्स','कंटेंट और ज़िम्मेदारियाँ','सटीक डेडलाइन','बजट रेंज','प्लेटफ़ॉर्म और होस्टिंग','टारगेट ऑडियंस','काम पूरा होने की शर्त','ब्रांड रेफरेंस'],
+ qs:['हमें ठीक-ठीक क्या बनाना है: वेबसाइट, मोबाइल ऐप, ऑनलाइन स्टोर या ब्रांडिंग?','आपको कितने पेज या स्क्रीन चाहिए, और कौन-कौन से?','पहले वर्शन में कौन-से फीचर ज़रूर होने चाहिए?','टेक्स्ट, फ़ोटो, लोगो, होस्टिंग और डोमेन कौन देगा, और कब तक?','डिलीवरी की सटीक तारीख क्या है?','आपका बजट कितना है और किस मुद्रा में?','आप कौन-सा प्लेटफ़ॉर्म और होस्टिंग चाहते हैं (WordPress, Shopify, React, Android, iOS…)?','इस प्रोजेक्ट के मुख्य उपयोगकर्ता कौन हैं?','रिवीज़न के कितने राउंड शामिल हैं, और अंतिम मंज़ूरी कौन देगा?','क्या आप अपना लोगो, ब्रांड रंग और दो-तीन पसंदीदा रेफरेंस वेबसाइट साझा कर सकते हैं?']},
+bn:{brief:'প্রজেক্ট ব্রিফ',req:'ক্লায়েন্টের অনুরোধ',score:'সম্পূর্ণতা',conf:'নিশ্চিত',unc:'অস্পষ্ট',mis:'অনুপস্থিত',con:'অসঙ্গতি',intro:'নমস্কার! শুরু করার আগে অনুগ্রহ করে এগুলো নিশ্চিত করুন:',outro:'ধন্যবাদ!',which:'কোনটি সঠিক: {a} নাকি {b}?',none:'কিছু নেই',
+ names:['ডেলিভারেবল','পেজ বা স্ক্রিন','মূল ফিচার','কনটেন্ট ও দায়িত্ব','নির্দিষ্ট ডেডলাইন','বাজেটের পরিসর','প্ল্যাটফর্ম ও হোস্টিং','টার্গেট ব্যবহারকারী','কাজ সম্পন্নের শর্ত','ব্র্যান্ড রেফারেন্স'],
+ qs:['আমাদের ঠিক কী বানাতে হবে: ওয়েবসাইট, মোবাইল অ্যাপ, অনলাইন স্টোর নাকি ব্র্যান্ডিং?','আপনার কয়টি পেজ বা স্ক্রিন লাগবে, এবং কোনগুলো?','প্রথম ভার্সনে কোন ফিচারগুলো অবশ্যই থাকতে হবে?','লেখা, ছবি, লোগো, হোস্টিং ও ডোমেইন কে দেবে, এবং কবে নাগাদ?','ডেলিভারির নির্দিষ্ট তারিখ কত?','আপনার বাজেট কত এবং কোন মুদ্রায়?','আপনি কোন প্ল্যাটফর্ম ও হোস্টিং চান (WordPress, Shopify, React, Android, iOS…)?','এই প্রজেক্টের প্রধান ব্যবহারকারী কারা?','কত রাউন্ড রিভিশন অন্তর্ভুক্ত, এবং চূড়ান্ত অনুমোদন কে দেবেন?','আপনি কি আপনার লোগো, ব্র্যান্ডের রং এবং পছন্দের দু-তিনটি রেফারেন্স ওয়েবসাইট শেয়ার করতে পারবেন?']},
+es:{brief:'Brief del proyecto',req:'Solicitud del cliente',score:'Completitud',conf:'Confirmado',unc:'Poco claro',mis:'Falta',con:'Contradicciones',intro:'¡Hola! Antes de empezar, ¿podrías confirmar lo siguiente?',outro:'¡Gracias!',which:'¿Cuál es correcto: {a} o {b}?',none:'Ninguno',
+ names:['Entregable','Páginas o pantallas','Funciones clave','Contenido y responsabilidades','Fecha límite exacta','Rango de presupuesto','Plataforma y hosting','Público objetivo','Criterio de finalización','Referencias de marca'],
+ qs:['¿Qué debemos construir exactamente: un sitio web, una app móvil, una tienda online o branding?','¿Cuántas páginas o pantallas necesitas y cuáles?','¿Qué funciones deben estar en la primera versión?','¿Quién proporcionará los textos, fotos, logo, hosting y dominio, y para cuándo?','¿Cuál es la fecha de entrega exacta?','¿Cuál es tu rango de presupuesto y en qué moneda?','¿Qué plataforma y hosting prefieres (WordPress, Shopify, React, Android, iOS…)?','¿Quiénes son los usuarios principales de este proyecto?','¿Cuántas rondas de revisiones están incluidas y quién da la aprobación final?','¿Puedes compartir tu logo, los colores de marca y dos o tres sitios de referencia que te gusten?']},
+fr:{brief:'Brief du projet',req:'Demande du client',score:'Complétude',conf:'Confirmé',unc:'Peu clair',mis:'Manquant',con:'Contradictions',intro:'Bonjour ! Avant de commencer, pourriez-vous confirmer les points suivants :',outro:'Merci !',which:'Lequel est correct : {a} ou {b} ?',none:'Aucun',
+ names:['Livrable','Pages ou écrans','Fonctionnalités clés','Contenu et responsabilités','Date limite exacte','Fourchette de budget','Plateforme et hébergement','Public cible','Critères de validation','Références de marque'],
+ qs:['Que devons-nous construire exactement : un site web, une application mobile, une boutique en ligne ou une identité de marque ?','De combien de pages ou d’écrans avez-vous besoin, et lesquels ?','Quelles fonctionnalités doivent figurer dans la première version ?','Qui fournira les textes, photos, logo, hébergement et nom de domaine, et pour quand ?','Quelle est la date de livraison exacte ?','Quelle est votre fourchette de budget et dans quelle devise ?','Quelle plateforme et quel hébergement souhaitez-vous (WordPress, Shopify, React, Android, iOS…) ?','Qui sont les principaux utilisateurs de ce projet ?','Combien de cycles de révisions sont inclus, et qui donne la validation finale ?','Pouvez-vous partager votre logo, vos couleurs de marque et deux ou trois sites de référence que vous aimez ?']}
+};
+const LANGS=[['en','English','eng'],['hi','हिन्दी','hin+eng'],['bn','বাংলা','ben+eng'],['es','Español','spa'],['fr','Français','fra'],['de','Deutsch','deu'],['pt','Português','por'],['ja','日本語','jpn'],['ar','العربية','ara']];
+let lang=ls.get('br-lang','en');
+const LT=()=>T[T[lang]?lang:'en'];
+const title=a=>{const q=a.res[0].quote;return q?q[0].toUpperCase()+q.slice(1):'Client project'};
+function buildBrief(a,text){
+  const L=LT(),it=(f)=>a.res.filter(f).map(r=>r);
+  const sec=(h,items)=>`## ${h}\n${items.length?items.join('\n'):'- '+L.none}\n\n`;
+  return `# ${L.brief}: ${title(a)}\n\n**${L.score}:** ${a.score}%\n\n## ${L.req}\n${text}\n\n`+
+   sec(L.conf,it(r=>r.state==='confirmed').map(r=>`- ${L.names[r.i]}: “${r.quote}”`))+
+   sec(L.unc,it(r=>r.state==='unclear'&&!r.conflict).map(r=>`- ${L.names[r.i]}: “${r.quote}”`))+
+   sec(L.con,it(r=>r.conflict).map(r=>`- ${L.names[r.i]}: “${r.conflict[0]}” / “${r.conflict[1]}”`))+
+   sec(L.mis,it(r=>r.state==='missing').map(r=>`- ${L.names[r.i]}`)).trimEnd()+'\n';
+}
+function buildQuestions(a){
+  const L=LT();const q=a.res.filter(r=>r.state!=='confirmed').map(r=>r.conflict?L.which.replace('{a}','“'+r.conflict[0]+'”').replace('{b}','“'+r.conflict[1]+'”'):L.qs[r.i]);
+  return q.length?L.intro+'\n\n'+q.map((x,i)=>`${i+1}. ${x}`).join('\n')+'\n\n'+L.outro:'✓';
+}
+
+/* ================= STUDIO ================= */
+const SAMPLES={
+ vague:'Hi! We need a modern website for our bakery ASAP. It should be clean and simple, with an online ordering option.',
+ contra:'Hi team, we need a 5 page website for our dental clinic patients (Home, About, Services, Gallery, Contact). It needs 8 pages in total. Please deliver by 20 December, but we plan to launch on 5 January. Budget is $800, but we can go up to $2,400. It will be built on WordPress, though our designer suggested Shopify. Online appointment booking is a must, but we do not need login.',
+ detailed:'We need a 5-page website (Home, About, Services, Gallery, Contact) for our dental clinic patients. Features: online appointment booking and contact form; we do not need login. Deadline is 20 December. Budget is $2,400. We will deliver on WordPress. Text, photos, logo and hosting details will be provided by us. Two rounds of revisions are included and Dr. Mehta gives final sign-off. Brand colours and logo are ready.',
+ app:'I want an app for students to track their study time. It should be simple and fun. Maybe notifications. Need it soon, budget is flexible.',
+ store:'We run an online store on Shopify and want a modern redesign of our product pages. Mobile first. Budget around ₹45,000. Launch before Diwali. We will send the logo later.'
+};
+const SNAMES={vague:'Vague request',contra:'Contradictory brief',detailed:'Detailed request',app:'App idea',store:'Store redesign'};
+let cur=null,checks=[];
+$('#samples').append(...Object.keys(SNAMES).map(k=>{const b=document.createElement('button');b.textContent=SNAMES[k];b.dataset.s=k;if(k==='contra')b.className='warnb';return b}));
+const setLang=l=>{lang=l;ls.set('br-lang',l);$$('#langs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));$('#lang').value=l;if(!T[l])toast('Drafts are available in 5 languages. Your input is accepted, and the draft will be in English.');if(cur)renderDraft()};
+$('#lang').innerHTML=LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('');
+$('#langs').append(...LANGS.map(l=>{const b=document.createElement('button');b.textContent=l[1];b.dataset.l=l[0];b.setAttribute('aria-pressed',l[0]===lang);b.onclick=()=>setLang(l[0]);return b}));
+$('#lang').value=lang;$('#lang').onchange=e=>setLang(e.target.value);
+
+const count=()=>$('#wc').textContent=wc($('#input').value)+' words';
+function run(){
+  stopDemo();const text=$('#input').value.trim();if(!text)return toast('Paste a client request first');
+  cur={text,a:analyze(text)};render();
+}
+function render(){
+  const {a,text}=cur;
+  $('#empty').hidden=true;$('#results').hidden=false;
+  const col=a.score>=75?'var(--ok)':a.score>=45?'var(--warn)':'var(--bad)';
+  $('#ring').style.background=`conic-gradient(${col} ${a.score*3.6}deg,var(--line) 0)`;
+  $('#score').textContent=a.score+'%';
+  $('#verdict').textContent=a.score>=75?'Ready to quote':a.score>=45?'Almost ready, a few questions left':'Needs clarification';
+  $('#counts').innerHTML=`<span class="pillc g">✓ ${a.counts.confirmed} confirmed</span><span class="pillc y">! ${a.counts.unclear} unclear</span><span class="pillc p">✕ ${a.counts.missing} missing</span>${a.conflicts.length?`<span class="pillc p">⚠ ${a.conflicts.length} contradiction${a.conflicts.length>1?'s':''}</span>`:''}`;
+  let h='',p=0;a.spans.forEach(s=>{h+=esc(text.slice(p,s.s))+`<mark class="${s.state}" data-id="${s.id}" tabindex="0" role="button">${esc(text.slice(s.s,s.e))}</mark>`;p=s.e});h+=esc(text.slice(p));$('#hl').innerHTML=h;
+  const ic={confirmed:'✓',unclear:'!',missing:'✕'};
+  $('#finds').innerHTML=a.res.map(r=>`<div class="fd ${r.state}" id="fd-${r.id}" data-state="${r.state}"><span class="ic">${r.conflict?'⚠':ic[r.state]}</span><div><b>${esc(r.name)}</b><span class="pri">${r.pri} priority${r.conflict?' · contradiction':''}</span><div>${esc(r.note)}</div>${r.state!=='confirmed'?`<small>Ask: ${esc(T.en.qs[r.i])}</small>`:''}</div></div>`).join('');
+  checks=a.res.map(r=>r.state==='confirmed');
+  filterF($('#flt .on,#flt [aria-selected=true]').dataset.f);renderDraft();
+}
+function renderDraft(){
+  const {a,text}=cur,L=LT();
+  $('#brief').value=buildBrief(a,text);
+  const q=buildQuestions(a);$('#qs').textContent=q;
+  $('#wa').href='https://wa.me/?text='+encodeURIComponent(q);
+  $('#mail').href='mailto:?subject='+encodeURIComponent(L.brief)+'&body='+encodeURIComponent(q);
+  $('#list').innerHTML=a.res.map(r=>`<label class="check ${r.state}"><input type="checkbox" data-i="${r.i}" ${checks[r.i]?'checked':''}><span>${esc(L.names[r.i])}<br><small class="mute">${esc(r.state==='confirmed'?'“'+r.quote+'”':r.conflict?'“'+r.conflict[0]+'” / “'+r.conflict[1]+'”':L.qs[r.i])}</small></span></label>`).join('');
+  prog();
+}
+function prog(){const c=$$('#list input');$('#prog').max=c.length||1;$('#prog').value=c.filter(x=>x.checked).length}
+$('#list').onchange=e=>{checks[e.target.dataset.i]=e.target.checked;prog()};
+function filterF(f){$$('#finds .fd').forEach(d=>d.hidden=f!=='all'&&d.dataset.state!==f);$$('#flt button').forEach(b=>b.setAttribute('aria-selected',b.dataset.f===f))}
+$('#flt').onclick=e=>{const b=e.target.closest('button');if(b)filterF(b.dataset.f)};
+function seg(box,attr,cb){$(box).onclick=e=>{const b=e.target.closest('button');if(!b)return;$$(box+' button').forEach(x=>x.setAttribute('aria-selected',x===b));cb(b.dataset[attr])}}
+function showTab(t){$$('#rtabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===t));['pFind','pBrief','pList','pQ'].forEach(id=>$('#'+id).hidden=id!==t)}
+$('#rtabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)};
+function focusFinding(id){filterF('all');const d=$('#fd-'+id);if(!d)return;$$('.fd.on').forEach(x=>x.classList.remove('on'));d.classList.add('on');d.scrollIntoView({block:'center'})}
+$('#hl').onclick=e=>{const m=e.target.closest('mark');if(m)focusFinding(m.dataset.id)};
+$('#hl').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('mark'))focusFinding(e.target.dataset.id)};
+function setMode(m){$$('#modeTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('#paneText').hidden=m!=='text';$('#paneOcr').hidden=m!=='ocr'}
+$('#modeTabs').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+function load(k,go=true){stopDemo();setMode('text');$('#input').value=SAMPLES[k];count();if(go)run()}
+$('#studio').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)load(b.dataset.s)});
+$('#btnContra').onclick=()=>load('contra');
+$('#input').oninput=count;
+$('#input').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}};
+$('#btnRun').onclick=run;
+$('#btnNew').onclick=()=>{stopDemo();$('#input').value='';count();cur=null;$('#results').hidden=true;$('#empty').hidden=false;$('#prev').hidden=true;$('#ocrMsg').textContent='';setMode('text')};
+$('#aCopy').onclick=()=>copy($('#brief').value);
+$('#copyQ').onclick=()=>copy($('#qs').textContent);
+function exportAs(x){
+  const b=$('#brief').value,a=cur.a;
+  if(x==='md')download('project-brief.md',b);
+  else if(x==='txt')download('project-brief.txt',b.replace(/^#+\s*/gm,'').replace(/\*\*/g,'').replace(/^- /gm,'• '));
+  else download('project-brief.json',JSON.stringify({title:title(a),completeness:a.score,language:T[lang]?lang:'en',request:cur.text,findings:a.res.map(r=>({checkpoint:r.name,priority:r.pri,status:r.state,quote:r.quote,note:r.note})),questions:$('#qs').textContent,brief:b},null,2),'application/json');
+}
+$$('[data-x]').forEach(b=>b.onclick=()=>exportAs(b.dataset.x));
+$('#aPdf').onclick=()=>{$('#print').textContent=$('#brief').value;window.print()};
+
+/* OCR (runs in the browser with Tesseract.js) */
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+$('#file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;const m=$('#ocrMsg');
+  if(!/^image\/(png|jpe?g|webp)$/.test(f.type))return m.textContent='Please choose a PNG, JPG or WebP image.';
+  if(f.size>6*1024*1024)return m.textContent='That image is over 6 MB. Please choose a smaller one.';
+  $('#prev').src=URL.createObjectURL(f);$('#prev').hidden=false;m.textContent='Loading text reader…';
+  try{
+    if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    const code=(LANGS.find(l=>l[0]===lang)||LANGS[0])[2];
+    const w=await Tesseract.createWorker(code,1,{logger:p=>{if(p.status==='recognizing text')m.textContent='Reading text… '+Math.round(p.progress*100)+'%'}});
+    const {data}=await w.recognize(f);await w.terminate();
+    const txt=data.text.replace(/\n{3,}/g,'\n\n').trim();
+    if(!txt){m.textContent='No text found. Try a clearer image.';return}
+    $('#input').value=txt;count();m.textContent='Text extracted. Check it, then review.';setMode('text');run();
+  }catch(err){m.textContent='Could not read the image. Check your internet connection and try again.'}
+};
+
+/* auto demo */
+let demoT=[];function stopDemo(){demoT.forEach(x=>{clearInterval(x);clearTimeout(x)});demoT=[]}
+function autoDemo(){
+  stopDemo();$('#studio').scrollIntoView();setMode('text');const ta=$('#input'),txt=SAMPLES.vague;ta.value='';$('#results').hidden=true;$('#empty').hidden=false;let i=0;
+  const t=setInterval(()=>{ta.value=txt.slice(0,++i);count();if(i>=txt.length){clearInterval(t);demoT.push(setTimeout(()=>{run();demoT.push(setTimeout(()=>showTab('pBrief'),2600),setTimeout(()=>showTab('pQ'),5200),setTimeout(()=>showTab('pFind'),8000))},500))}},24);
+  demoT.push(t);
+}
+['pointerdown','keydown','wheel'].forEach(ev=>$('#studio').addEventListener(ev,e=>{if(demoT.length&&!e.target.closest('#btnDemo'))stopDemo()},{passive:true}));
+$('#btnDemo').onclick=autoDemo;$('#heroDemo').onclick=autoDemo;$('#howDemo').onclick=autoDemo;
+$('#heroSample').onclick=()=>{$('#studio').scrollIntoView();load('vague')};
+$('#navGo').onclick=()=>{$('#studio').scrollIntoView();$('#input').focus({preventScroll:true})};
+$('#goOcr').onclick=()=>{setMode('ocr');$('#studio').scrollIntoView()};
+$('#goLib').onclick=()=>$('#library').scrollIntoView();
+
+/* ================= HERO DEMO CARD ================= */
+const HERO={
+ bakery:{file:'bakery-inquiry.brief',text:SAMPLES.vague,parts:[['Hi! We need a '],['modern','unclear','u1'],[' website for our bakery '],['ASAP','unclear','m1'],['. It should be '],['clean and simple','unclear','u1'],[', with an '],['online ordering','confirmed','c1'],[' option.']],
+  finds:[['u1','unclear','Unclear:','“modern” & “clean” are subjective. Ask for 2–3 reference sites.'],['m1','missing','Missing:','Exact launch date for “ASAP”, page count, and budget range.'],['c1','confirmed','Confirmed:','Online ordering feature is explicitly requested.']]},
+ student:{file:'student-app.brief',text:'Hey, I want an app for students to track study time. Make it simple and nice. Need it in 2 weeks, budget around 20k.',parts:[['Hey, I want an '],['app','unclear','u2'],[' for '],['students','confirmed','c2'],[' to track study time. Make it '],['simple and nice','unclear','u2'],['. Need it '],['in 2 weeks','confirmed','c2'],[', budget '],['around 20k','confirmed','c2'],['.']],
+  finds:[['u2','unclear','Unclear:','“app” could be Android, iOS or web, and “simple and nice” is subjective.'],['m2','missing','Missing:','Key features, page count, platform & hosting, content owner and revision limit.'],['c2','confirmed','Confirmed:','Audience (students), deadline (in 2 weeks) and budget (20k) are given.']]}
+};
+function heroShow(k){
+  const d=HERO[k],a=analyze(d.text);
+  $$('#hdTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k));
+  $('#hdFile').textContent=d.file;
+  $('#hdScore').textContent=a.score+'% · '+(a.score>=75?'Ready to quote':a.score>=45?'Almost ready':'Needs clarification');
+  $('#hdText').innerHTML=d.parts.map(p=>p[1]?`<mark class="${p[1]}" data-f="${p[2]}" tabindex="0" role="button">${esc(p[0])}</mark>`:esc(p[0])).join('');
+  const ic={confirmed:'✓',unclear:'!',missing:'✕'};
+  $('#hdFind').innerHTML=d.finds.map(f=>`<div class="fd ${f[1]}" data-f="${f[0]}"><span class="ic">${ic[f[1]]}</span><div><b>${f[2]}</b> ${esc(f[3])}</div><label class="ios" title="Mark as resolved"><input type="checkbox" aria-label="Mark as resolved"><i></i></label></div>`).join('');
+  $('#hdC').textContent=a.counts.confirmed+' confirmed';$('#hdU').textContent=a.counts.unclear+' unclear';$('#hdM').textContent=a.counts.missing+' missing';
+  $('#hdOpen').dataset.k=k;
+}
+$('#hdTabs').onclick=e=>{const b=e.target.closest('button');if(b)heroShow(b.dataset.k)};
+$('#hdText').onclick=e=>{const m=e.target.closest('mark');if(!m)return;$$('#hdFind .fd').forEach(f=>f.classList.toggle('on',f.dataset.f===m.dataset.f))};
+$('#hdOpen').onclick=e=>{e.preventDefault();$('#input').value=HERO[e.currentTarget.dataset.k].text;setMode('text');count();$('#studio').scrollIntoView();run()};
+$('#hdFind').onchange=e=>{const f=e.target.closest('.fd');if(!f)return;f.classList.toggle('done',e.target.checked);const all=$$('#hdFind .fd').length,d=$$('#hdFind .fd.done').length;toast(e.target.checked?`Marked resolved ✓ (${d}/${all})`:`Reopened (${d}/${all} resolved)`)};
+heroShow('bakery');
+
+/* split view */
+seg('#cmpTabs','v',v=>$('#split').dataset.view=v);
+const cmpText=$('#beforeCard .quote').textContent;
+{const a=analyze(cmpText);$('#cmpHides').textContent=`Hides ${a.counts.missing} missing project decisions and ${M(VAGUE,cmpText).length} subjective phrases.`;$('#cmpWords').textContent=wc(cmpText.replace(/[“”]/g,''))+' words'}
+$('#beforeCard').addEventListener('mouseover',e=>trace(e));$('#beforeCard').addEventListener('click',e=>trace(e));
+function trace(e){const m=e.target.closest('mark');if(!m)return;['c','u','m'].forEach(g=>$('#af-'+g).classList.toggle('on',g===m.dataset.g))}
+$('#runEx').onclick=e=>{e.preventDefault();load('vague');$('#studio').scrollIntoView()};
+
+/* checkpoint cards */
+const PT={High:'p',Medium:'y',Low:'g'};
+$('#cps').innerHTML=CP.map((c,i)=>`<button class="card tint tint-${PT[c.pri]} cpc reveal" data-i="${i}" aria-expanded="false"><div class="n mono"><span>${String(i+1).padStart(2,'0')}</span><span class="mute">${c.pri} priority</span></div><h3 style="margin-top:8px">${esc(c.name)}</h3><p class="mute">${esc(c.desc)}</p><em>e.g. “${esc(c.ex)}”</em><div class="try" hidden></div></button>`).join('');
+$('#cps').onclick=e=>{
+  const card=e.target.closest('.cpc');if(!card)return;const box=card.querySelector('.try');
+  if(e.target.closest('.try'))return;
+  const open=box.hidden;box.hidden=!open;card.setAttribute('aria-expanded',open);
+  if(open&&!box.dataset.ready){box.dataset.ready=1;const c=CP[card.dataset.i];box.innerHTML=`<input value="${esc(c.ex)}" aria-label="Test phrase for ${esc(c.name)}"><div class="out"></div>`;
+    const upd=()=>{const r=c.det(box.querySelector('input').value);box.querySelector('.out').innerHTML=`<span class="chip ${r.state}">${r.state}</span> <span class="small">${esc(r.note)}</span>`};
+    box.querySelector('input').oninput=upd;upd()}
+};
+
+/* ================= BACKENDS: Google (Firebase) + demo ================= */
+let be=null,fbBe=null,user=null,unsubR=null,unsubL=null,libList=[];
+const dlg=$('#auth');
+const errors={'auth/unauthorized-domain':'Add this website address under Firebase → Authentication → Settings → Authorised domains.','auth/operation-not-supported-in-this-environment':'Google sign-in needs the page hosted online (https). It does not work from a downloaded file.','auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups for this site and try again.','auth/popup-closed-by-user':'Sign-in cancelled.','auth/cancelled-popup-request':'Sign-in cancelled.','auth/operation-not-allowed':'Turn on Google under Firebase → Authentication → Sign-in method.'};
+const demo={demo:true,
+ watchReviews(cb){demo._r=cb;cb(ls.get('br-rev',[]));return()=>demo._r=null},
+ postReview(r){const l=ls.get('br-rev',[]).filter(x=>x.uid!==user.uid);l.unshift({...r,uid:user.uid,name:user.name,time:Date.now()});ls.set('br-rev',l);demo._r&&demo._r(l)},
+ watchBriefs(cb){demo._l=cb;cb(ls.get('br-lib',[]));return()=>demo._l=null},
+ saveBrief(b){const l=ls.get('br-lib',[]);l.unshift({...b,id:'d'+Date.now(),time:Date.now()});ls.set('br-lib',l);demo._l&&demo._l(l)},
+ updateBrief(id,p){const l=ls.get('br-lib',[]).map(x=>x.id===id?{...x,...p}:x);ls.set('br-lib',l);demo._l&&demo._l(l)},
+ deleteBrief(id){const l=ls.get('br-lib',[]).filter(x=>x.id!==id);ls.set('br-lib',l);demo._l&&demo._l(l)},
+ share(){throw new Error('share')},unshare(){},
+ signOut(){be=fbBe;attachReviews();setUser(null)}};
+async function startFirebase(cfg){
+  const base='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+  const [A,U,D]=await Promise.all(['app','auth','firestore'].map(n=>import(base+n+'.js')));
+  const app=A.initializeApp(cfg),auth=U.getAuth(app),db=D.getFirestore(app);
+  const ms=v=>v&&v.toMillis?v.toMillis():(v||Date.now());
+  const col=()=>D.collection(db,'users',auth.currentUser.uid,'briefs');
+  const b={
+   signIn(){const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return U.signInWithPopup(auth,p)},
+   signOut:()=>U.signOut(auth),
+   watchReviews:(cb,er)=>D.onSnapshot(D.query(D.collection(db,'reviews'),D.orderBy('time','desc'),D.limit(50)),s=>cb(s.docs.map(d=>({...d.data(),time:ms(d.data().time)}))),er),
+   postReview:r=>D.setDoc(D.doc(db,'reviews',auth.currentUser.uid),{name:user.name,role:r.role,stars:r.stars,text:r.text,time:D.serverTimestamp()}),
+   watchBriefs:(cb,er)=>D.onSnapshot(D.query(col(),D.orderBy('time','desc')),s=>cb(s.docs.map(d=>({...d.data(),id:d.id,time:ms(d.data().time)}))),er),
+   saveBrief:x=>D.addDoc(col(),{...x,time:D.serverTimestamp()}),
+   updateBrief:(id,p)=>D.updateDoc(D.doc(col(),id),p),
+   deleteBrief:id=>D.deleteDoc(D.doc(col(),id)),
+   async share(x){const id=Array.from(crypto.getRandomValues(new Uint8Array(9)),n=>(n%36).toString(36)).join('');await D.setDoc(D.doc(db,'shares',id),{owner:auth.currentUser.uid,title:x.title,score:x.score,brief:x.brief,questions:x.questions,time:D.serverTimestamp()});await b.updateBrief(x.id,{shareId:id});return id},
+   async unshare(x){await D.deleteDoc(D.doc(db,'shares',x.shareId));await b.updateBrief(x.id,{shareId:''})},
+   async getShare(id){const s=await D.getDoc(D.doc(db,'shares',id));return s.exists()?s.data():null}
+  };
+  U.onAuthStateChanged(auth,u=>{if(be===b)setUser(u&&{uid:u.uid,name:u.displayName||'Google user'})});
+  return b;
+}
+const getCfg=()=>firebaseConfig.apiKey?firebaseConfig:ls.get('br-fb',null);
+async function connect(cfg,quiet){
+  try{fbBe=await startFirebase(cfg);be=fbBe;attachReviews();if(!quiet)toast('Connected. Tap Sign in with Google.')}
+  catch(e){toast('Could not connect to Firebase. Check your config and internet.')}
+}
+function parseCfg(t){const o={};for(const m of t.matchAll(/["']?(\w+)["']?\s*:\s*["']([^"']+)["']/g))o[m[1]]=m[2];return o.apiKey&&o.projectId?o:null}
+function signIn(){
+  if(be&&be.signIn)be.signIn().catch(e=>toast(errors[e.code]||'Sign-in failed: '+(e.code||e.message)));
+  else dlg.showModal();
+}
+$$('.gsign').forEach(b=>b.onclick=signIn);
+$$('.signout').forEach(b=>b.onclick=()=>be&&be.signOut());
+$('#closeAuth').onclick=()=>dlg.close();
+$('#saveCfg').onclick=async()=>{const c=parseCfg($('#cfg').value);if(!c)return toast('That config looks incomplete. Paste the whole firebaseConfig block.');ls.set('br-fb',c);dlg.close();await connect(c)};
+$('#demoGo').onclick=()=>{const n=$('#dname').value.trim()||'Guest';be=demo;attachReviews();setUser({uid:'demo-'+n.toLowerCase(),name:n});dlg.close();toast('Demo mode: saved on this device only')};
+
+function setUser(u){
+  user=u;$$('[data-show=in]').forEach(e=>e.hidden=!u);$$('[data-show=out]').forEach(e=>e.hidden=!!u);$$('.uname').forEach(e=>e.textContent=u?u.name+(be&&be.demo?' (demo)':''):'');
+  if(unsubL){unsubL();unsubL=null}
+  if(u&&be)unsubL=be.watchBriefs(renderLib,()=>toast('Could not load your library. Check Firestore rules.'));else renderLib([]);
+}
+function attachReviews(){if(unsubR){unsubR();unsubR=null}if(be)unsubR=be.watchReviews(renderReviews,()=>toast('Could not load reviews.'));else renderReviews([])}
+
+/* save + library */
+$('#aSave').onclick=async()=>{
+  if(!user){toast('Sign in with Google to save briefs');$('#library').scrollIntoView();return signIn()}
+  const q=$('#qs').textContent;
+  try{await be.saveBrief({title:title(cur.a),score:cur.a.score,status:'Draft',request:cur.text,brief:$('#brief').value,questions:q,lang:T[lang]?lang:'en',shareId:''});toast('Saved to your library ✓')}
+  catch(e){toast('Could not save. Check your Firestore rules.')}
+};
+const fmt=ms=>new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+function renderLib(list){
+  libList=list;const box=$('#libList');
+  if(!list.length){box.innerHTML='<p class="mute">No saved briefs yet. Review a request in the studio and tap “Save to library”.</p>';return}
+  box.innerHTML=list.map(b=>`<div class="card lib tint tint-${{Draft:'y',Sent:'b',Approved:'g'}[b.status]||'y'}" data-id="${esc(b.id)}"><div><b>${esc(b.title)}</b><small>${fmt(b.time)} · ${b.score}% complete</small></div><div class="row"><button class="st" data-a="status" data-s="${esc(b.status)}" title="Change status">${esc(b.status)}</button><button data-a="open">Open</button>${b.shareId?'<button data-a="copylink">Copy link</button><button data-a="revoke">Revoke</button>':'<button data-a="share">Client link</button>'}<button data-a="del" aria-label="Delete">✕</button></div></div>`).join('');
+}
+$('#libList').onclick=async e=>{
+  const btn=e.target.closest('[data-a]');if(!btn)return;const b=libList.find(x=>x.id===btn.closest('.lib').dataset.id);if(!b)return;const a=btn.dataset.a;
+  try{
+   if(a==='status'){await be.updateBrief(b.id,{status:{Draft:'Sent',Sent:'Approved',Approved:'Draft'}[b.status]||'Draft'})}
+   else if(a==='open'){setMode('text');$('#input').value=b.request;count();$('#studio').scrollIntoView();run()}
+   else if(a==='share'){if(be.demo)return toast('Client links need Google sign-in (Firebase), so clients can open them.');const id=await be.share(b);copy(location.href.split('#')[0]+'#share='+id,'Client link copied ✓')}
+   else if(a==='copylink')copy(location.href.split('#')[0]+'#share='+b.shareId,'Client link copied ✓');
+   else if(a==='revoke'){await be.unshare(b);toast('Link revoked')}
+   else if(a==='del'){if(!confirm('Delete this brief?'))return;if(b.shareId)await be.unshare(b).catch(()=>{});await be.deleteBrief(b.id)}
+  }catch(err){toast('That did not work. Check your Firestore rules.')}
+};
+
+/* reviews */
+let rate=0;const words=['','Poor','Fair','Good','Very good','Excellent'];
+function setRate(n){rate=n;[...$('#stars').children].forEach((b,i)=>{b.classList.toggle('on',i<n);b.setAttribute('aria-pressed',i+1===n)});$('#rating').textContent=n?n+'/5 · '+words[n]:'Tap a star to rate'}
+for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.setAttribute('aria-label',i+' star');b.onclick=()=>setRate(i);$('#stars').append(b)}
+function renderReviews(list){
+  const n=list.length,avg=n?list.reduce((a,r)=>a+r.stars,0)/n:0,dist=[5,4,3,2,1].map(s=>list.filter(r=>r.stars===s).length);
+  $('#rsum').innerHTML=`<div class="row" style="gap:20px;align-items:flex-start"><div><span class="big avg">${n?avg.toFixed(1):'–'}</span><span class="mute"> / 5.0</span><div class="stars">${'★'.repeat(Math.round(avg))}${'☆'.repeat(5-Math.round(avg))}</div><small class="mute">${n} public review${n===1?'':'s'}</small></div><div style="flex:1;min-width:160px">${dist.map((c,i)=>`<div class="dist"><span>${5-i}★</span><i style="--w:${n?c/n*100:0}%"></i><span>${c}</span></div>`).join('')}</div></div>`;
+  $('#rlist').innerHTML=n?list.map(r=>`<div class="card rv tint tint-${r.stars>=4?'g':r.stars===3?'y':'p'}"><div class="by"><b>${esc(r.name)}</b><span class="role">${esc(r.role||'')}</span><small class="mute">${fmt(r.time)}</small></div><div class="stars">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</div><p>“${esc(r.text)}”</p></div>`).join(''):'<p class="mute">No reviews yet. Be the first to share your verdict.</p>';
+}
+$('#rform').onsubmit=async e=>{e.preventDefault();if(!rate)return toast('Please pick a star rating');const text=$('#rtext').value.trim();if(!text)return;
+  try{await be.postReview({stars:rate,role:$('#role').value,text});$('#rtext').value='';setRate(0);toast('Review posted ✓')}catch(err){toast('Could not post. Check your Firestore rules.')}};
+
+/* client share view */
+async function showShare(id){
+  const o=$('#shareView'),body=$('#shareBody');o.hidden=false;body.textContent='Loading…';
+  try{
+    let b=fbBe;if(!b){const c=getCfg();if(!c)throw 0;b=await startFirebase(c)}
+    const d=await b.getShare(id);
+    body.innerHTML=d?`<h2>${esc(d.title)}</h2><p class="mute">Completeness ${esc(d.score)}% · read-only client review</p><h3 style="margin-top:20px">Brief</h3><pre>${esc(d.brief)}</pre><h3>Open questions</h3><pre>${esc(d.questions)}</pre>`:'<h2>This link is no longer active</h2><p class="mute">The sender revoked it, or it never existed.</p>';
+  }catch(e){body.innerHTML='<h2>Link cannot be opened</h2><p class="mute">This link needs the site owner’s Firebase setup to be inside the page.</p>'}
+}
+$('#shareClose').onclick=()=>{$('#shareView').hidden=true;history.replaceState(null,'',location.pathname)};
+
+/* ================= SCROLL UX ================= */
+const secs=()=>$$('[data-sec]');
+const atEnd=()=>innerHeight+scrollY>=document.documentElement.scrollHeight-80;
+function onScroll(){
+  const max=document.documentElement.scrollHeight-innerHeight,p=max>0?scrollY/max:0;
+  $('#bar').style.transform=`scaleX(${p})`;
+  $('#down').style.background=`conic-gradient(#2563eb ${p*360}deg,var(--line) 0)`;
+  $('#down').classList.toggle('up',atEnd());$('#down').setAttribute('aria-label',atEnd()?'Back to top':'Scroll to next section');
+  $('#orb').style.transform=`translateY(${Math.sin(p*6)*120}px) scale(${1+p*.4})`;
+  const l=secs(),cur=l.filter(s=>s.getBoundingClientRect().top<innerHeight/2).pop();
+  [...$('#dots').children].forEach((a,i)=>a.classList.toggle('on',l[i]===cur));
+}
+$('#dots').append(...secs().map(s=>{const a=document.createElement('a');a.href='#'+s.id;a.setAttribute('aria-label',s.id);return a}));
+$('#down').onclick=()=>{if(atEnd())return scrollTo({top:0,behavior:'smooth'});const n=secs().find(s=>s.getBoundingClientRect().top>90);n?n.scrollIntoView({behavior:'smooth'}):scrollBy({top:innerHeight*.8,behavior:'smooth'})};
+addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);
+$$('.sec .wrap>*:not(.reveal),.grid3>*:not(.reveal),.grid2>*:not(.reveal)').forEach(e=>e.classList.add('reveal'));
+if('IntersectionObserver' in window){document.documentElement.classList.add('js');const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});$$('.reveal').forEach(e=>io.observe(e))}
+
+/* ================= START ================= */
+count();attachReviews();setUser(null);
+{const c=getCfg();if(c)connect(c,true)}
+if(location.hash.startsWith('#share='))showShare(decodeURIComponent(location.hash.slice(7)));
+onScroll();
+/* count-up stats */
+$$('.stats .big').forEach(el=>{const n=parseInt(el.textContent,10);if(!n)return;el.textContent='0';const go=()=>{let i=0;const t=setInterval(()=>{el.textContent=++i;if(i>=n)clearInterval(t)},700/n)};if('IntersectionObserver' in window){const o=new IntersectionObserver(es=>{if(es[0].isIntersecting){go();o.disconnect()}},{threshold:.4});o.observe(el)}else el.textContent=n});
+</script>
+</body>
+</html>

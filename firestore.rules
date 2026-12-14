@@ -1,0 +1,369 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprint: UserProfile (/users/{userId})
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string
+        && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: SavedBrief (/users/{userId}/briefs/{briefId})
+    function isValidBrief(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'score', 'status', 'request',
+          'brief', 'questions', 'lang', 'shareId', 'time', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'score', 'status', 'request',
+          'brief', 'questions', 'lang', 'shareId', 'time', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string
+        && data.title.size() >= 1 && data.title.size() <= 200
+        && data.score is number
+        && data.score >= 0 && data.score <= 100
+        && data.status is string
+        && data.status in ['Draft', 'Sent', 'Approved']
+        && data.request is string
+        && data.request.size() >= 1 && data.request.size() <= 20000
+        && data.brief is string
+        && data.brief.size() >= 1 && data.brief.size() <= 30000
+        && data.questions is string
+        && data.questions.size() >= 1 && data.questions.size() <= 15000
+        && data.lang is string
+        && data.lang in ['en', 'hi', 'bn', 'es', 'fr']
+        && data.shareId is string
+        && data.shareId.size() <= 64
+        && data.shareId.matches('^$|^[a-zA-Z0-9_\\-]+$')
+        && data.time is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: SharedBrief (/shares/{shareId})
+    function isValidShare(data) {
+      return data.keys().hasAll(['owner', 'briefId', 'title', 'score', 'brief', 'questions', 'time'])
+        && data.keys().hasOnly(['owner', 'briefId', 'title', 'score', 'brief', 'questions', 'time'])
+        && data.owner is string
+        && data.owner == request.auth.uid
+        && data.owner.size() >= 1 && data.owner.size() <= 128
+        && data.owner.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.briefId is string
+        && data.briefId.size() >= 1 && data.briefId.size() <= 128
+        && data.briefId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string
+        && data.title.size() >= 1 && data.title.size() <= 200
+        && data.score is number
+        && data.score >= 0 && data.score <= 100
+        && data.brief is string
+        && data.brief.size() >= 1 && data.brief.size() <= 30000
+        && data.questions is string
+        && data.questions.size() >= 1 && data.questions.size() <= 15000
+        && data.time is timestamp;
+    }
+
+    // Validation Blueprint: CommunityReview (/reviews/{reviewId})
+    function isValidReview(data, reviewId) {
+      return data.keys().hasAll(['uid', 'name', 'role', 'stars', 'text', 'isPublic', 'time'])
+        && data.keys().hasOnly(['uid', 'name', 'role', 'stars', 'text', 'isPublic', 'time'])
+        && data.uid is string
+        && data.uid == reviewId
+        && data.uid == request.auth.uid
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string
+        && data.name.size() >= 1 && data.name.size() <= 80
+        && data.role is string
+        && data.role in ['Student', 'Client', 'Freelancer', 'Developer', 'Judge', 'Agency lead', 'Other']
+        && data.stars is int
+        && data.stars >= 1 && data.stars <= 5
+        && data.text is string
+        && data.text.size() >= 1 && data.text.size() <= 500
+        && data.isPublic is bool
+        && data.isPublic == true
+        && data.time is timestamp;
+    }
+
+    // Validation Blueprint: ProjectWorkspaceDoc (/users/{userId}/workspaces/{workspaceId})
+    function isValidWorkspace(data, userId, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'briefId', 'projectTitle', 'originalInput', 'lang',
+          'aiEnriched', 'originalAiSections', 'sections', 'deliverables',
+          'questions', 'scopeChecks', 'versions', 'chatHistory',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'briefId', 'projectTitle', 'originalInput', 'lang',
+          'aiEnriched', 'originalAiSections', 'sections', 'deliverables',
+          'questions', 'scopeChecks', 'versions', 'chatHistory',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.briefId is string
+        && data.briefId == workspaceId
+        && data.briefId.size() >= 1 && data.briefId.size() <= 128
+        && data.briefId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.projectTitle is string
+        && data.projectTitle.size() >= 1 && data.projectTitle.size() <= 200
+        && data.originalInput is string
+        && data.originalInput.size() >= 1 && data.originalInput.size() <= 20000
+        && data.lang is string
+        && data.lang in ['en', 'hi', 'bn', 'es', 'fr']
+        && data.aiEnriched is bool
+        && data.originalAiSections is list && data.originalAiSections.size() <= 30
+        && data.sections is list && data.sections.size() <= 30
+        && data.deliverables is list && data.deliverables.size() <= 40
+        && data.questions is list && data.questions.size() <= 40
+        && data.scopeChecks is list && data.scopeChecks.size() <= 30
+        && data.versions is list && data.versions.size() <= 20
+        && data.chatHistory is list && data.chatHistory.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // /users/{userId}
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if false;
+
+      // /users/{userId}/briefs/{briefId}
+      match /briefs/{briefId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(briefId)
+          && isOwner(userId);
+
+        allow list: if isSignedIn()
+          && isValidId(userId)
+          && isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(briefId)
+          && isOwner(userId)
+          && isValidBrief(incoming(), userId)
+          && incoming().status == 'Draft'
+          && incoming().shareId == ''
+          && incoming().time == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(briefId)
+          && isOwner(userId)
+          && isValidBrief(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().time == existing().time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && (
+            // Action 1: Advance status (Draft -> Sent -> Approved; locked once Approved)
+            (
+              existing().status != 'Approved'
+              && (
+                (existing().status == 'Draft' && incoming().status == 'Sent')
+                || (existing().status == 'Sent' && incoming().status == 'Approved')
+              )
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+            ||
+            // Action 2: Attach or revoke a share link atomically with /shares/{shareId}
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['shareId', 'updatedAt'])
+              && (
+                (
+                  incoming().shareId == ''
+                  && (
+                    existing().shareId == ''
+                    || !existsAfter(/databases/$(database)/documents/shares/$(existing().shareId))
+                  )
+                )
+                ||
+                (
+                  incoming().shareId != ''
+                  && existsAfter(/databases/$(database)/documents/shares/$(incoming().shareId))
+                )
+              )
+            )
+            ||
+            // Action 3: Sync edited brief content from active workspace while not Approved
+            (
+              existing().status != 'Approved'
+              && incoming().status == existing().status
+              && incoming().shareId == existing().shareId
+              && incoming().request == existing().request
+              && incoming().lang == existing().lang
+              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'score', 'brief', 'questions', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(briefId)
+          && isOwner(userId);
+      }
+
+      // /users/{userId}/workspaces/{workspaceId}
+      match /workspaces/{workspaceId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(workspaceId)
+          && isOwner(userId);
+
+        allow list: if isSignedIn()
+          && isValidId(userId)
+          && isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(workspaceId)
+          && isOwner(userId)
+          && isValidWorkspace(incoming(), userId, workspaceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && exists(/databases/$(database)/documents/users/$(userId)/briefs/$(workspaceId));
+
+        allow update: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(workspaceId)
+          && isOwner(userId)
+          && isValidWorkspace(incoming(), userId, workspaceId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().briefId == existing().briefId
+          && incoming().originalInput == existing().originalInput
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'projectTitle', 'lang', 'aiEnriched', 'originalAiSections',
+            'sections', 'deliverables', 'questions', 'scopeChecks',
+            'versions', 'chatHistory', 'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(workspaceId)
+          && isOwner(userId);
+      }
+    }
+
+    // /shares/{shareId}
+    match /shares/{shareId} {
+      allow get: if isValidId(shareId);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(shareId)
+        && isValidShare(incoming())
+        && incoming().time == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/briefs/$(incoming().briefId))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/briefs/$(incoming().briefId)).data.shareId == shareId;
+      allow update: if false;
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(shareId)
+        && existing().owner == request.auth.uid;
+    }
+
+    // /reviews/{reviewId}
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && existing().isPublic == true;
+      allow list: if resource.data.isPublic == true;
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(reviewId)
+        && isOwner(reviewId)
+        && isValidReview(incoming(), reviewId)
+        && incoming().time == request.time;
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(reviewId)
+        && isOwner(reviewId)
+        && isValidReview(incoming(), reviewId)
+        && incoming().uid == existing().uid
+        && incoming().isPublic == existing().isPublic
+        && incoming().time == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'stars', 'text', 'time']);
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(reviewId)
+        && isOwner(reviewId)
+        && existing().uid == request.auth.uid;
+    }
+  }
+}
